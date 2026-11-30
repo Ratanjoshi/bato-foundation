@@ -43,7 +43,10 @@ export const api = createApi({
     "Formation",
     "Leadership",
     "DirectorMessage",
-    "timeline", // ✅ ADDED
+    "timeline",
+    "gallery", // ✅ ADDED GALLERY HERE
+    "donation-why",
+    "DonationManagement",
   ],
   endpoints: () => ({}),
 });
@@ -151,7 +154,7 @@ export const { useGetDirectorMessageQuery, useUpdateDirectorMessageMutation } =
   directorMessageApi;
 
 // ==========================================
-// ✅ NEW: Timeline API
+// ✅ Timeline API
 // ==========================================
 export const timelineApi = api.injectEndpoints({
   endpoints: (builder) => ({
@@ -235,3 +238,57 @@ export const {
   useDeleteTimelineMutation,
   usePublishTimelineByIdMutation,
 } = timelineApi;
+
+// ==========================================
+// ✅ NEW: Gallery API (Added below Timeline)
+// ==========================================
+export const galleryApi = api.injectEndpoints({
+  endpoints: (builder) => ({
+    listGallery: builder.query({
+      query: ({ page = 1, limit = 10, category = "" }) => ({
+        url: "/gallery",
+        method: "GET",
+        params: { page, limit, category },
+      }),
+      providesTags: ["gallery"],
+    }),
+    getGalleryById: builder.query({
+      query: (id) => ({
+        url: `/gallery/${id}`,
+        method: "GET",
+      }),
+      providesTags: ["gallery"],
+    }),
+    createGallery: builder.mutation({
+      query: (body) => ({
+        url: "/gallery",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["gallery"],
+    }),
+    updateGallery: builder.mutation({
+      query: ({ id, body }) => ({
+        url: `/gallery/${id}`,
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: ["gallery"],
+    }),
+    deleteGallery: builder.mutation({
+      query: (id) => ({
+        url: `/gallery/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["gallery"],
+    }),
+  }),
+});
+
+export const {
+  useListGalleryQuery,
+  useGetGalleryByIdQuery,
+  useCreateGalleryMutation,
+  useUpdateGalleryMutation,
+  useDeleteGalleryMutation,
+} = galleryApi;

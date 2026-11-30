@@ -62,10 +62,16 @@ import DirectorMessageAdmin from "@/pages/DirectorMessage"; // ✅ NEW
 import TimelineList from "@/pages/Timeline";
 import AddEditTimeline from "@/pages/Timeline/AddEditTimeline";
 
+import GalleryList from "@/pages/Gallery";
+import AddEditGallery from "@/pages/Gallery/AddEditGallery";
 /**
  * ⚠️ IMPORTANT:
  * paths must NOT start with "/" — routes.tsx prepends "/admin/" to each one.
  */
+import DonationWhyList from "@/pages/DonationWhy";
+import AddEditDonationWhy from "@/pages/DonationWhy/AddEditDonationWhy";
+import DonationList from "@/pages/DonationManagement/DonationList";
+import DonationDetails from "@/pages/DonationManagement/DonationDetails";
 export const adminLinks = [
   { path: "dashboard", element: <Dashboard /> },
   { path: "auth/list", element: <Users /> },
@@ -154,4 +160,26 @@ export const adminLinks = [
   { path: "about/timeline/list", element: <TimelineList /> },
   { path: "about/timeline", element: <AddEditTimeline /> },
   { path: "about/timeline/:id", element: <AddEditTimeline /> },
+
+  { path: "gallery/list", element: <GalleryList /> },
+  { path: "gallery", element: <AddEditGallery /> },
+  { path: "gallery/:id", element: <AddEditGallery /> },
+
+  // Donation Why Admin
+  { path: "donation-why/list", element: <DonationWhyList /> },
+  { path: "donation-why", element: <AddEditDonationWhy /> },
+  { path: "donation-why/:id", element: <AddEditDonationWhy /> },
+
+  // ==========================================
+  // Donation Management Routes
+  // ==========================================
+
+  {
+    path: "donation-management",
+    element: <DonationList />,
+  },
+  {
+    path: "donation-management/:id",
+    element: <DonationDetails />,
+  },
 ];

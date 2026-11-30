@@ -15,12 +15,21 @@ export function Partners() {
 
   useEffect(() => {
     // 2. Use the dynamic variable in the fetch URL
-    fetch(`${API_BASE_URL}/api/v1/partners`)
-      .then((res) => res.json())
+    fetch(`${API_BASE_URL}/api/v1/partners`, { cache: "no-store" })
+      .then(async (res) => {
+        // 304 / 204 responses have no body — nothing to parse
+        if (res.status === 304 || res.status === 204) return null;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
       .then((json) => {
-        if (json.success) {
-          setPartners(json.data);
-        }
+        if (!json) return;
+        // handle { success, data } OR a bare array
+        const list = Array.isArray(json) ? json : (json.data ?? []);
+        const names = list
+          .map((p) => (typeof p === "string" ? p : (p?.name ?? p?.title ?? "")))
+          .filter(Boolean);
+        setPartners(names);
       })
       .catch((err) => console.error("Failed to fetch partners:", err));
   }, []);

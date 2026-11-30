@@ -25,12 +25,14 @@ const DirectorMessageAdmin = () => {
   const navigate = useNavigate();
   const hasInitialized = useRef(false);
 
-  // ✅ Native State instead of Redux
   const [response, setResponse] = useState<any>(null);
   const [isLoadingDetail, setIsLoadingDetail] = useState(true);
   const [isError, setIsError] = useState(false);
   const [error, setError] = useState<any>(null);
   const [isUpdating, setIsUpdating] = useState(false);
+
+  // Remove trailing slashes from API base URL
+  const API_URL = BACKEND_BASE_URL.replace(/\/+$/, "");
 
   const {
     register,
@@ -56,24 +58,32 @@ const DirectorMessageAdmin = () => {
 
   const photoUrl = watch("photo");
 
-  // ✅ Native Fetch Function
+  // Fetch active Director Message
   const fetchData = async () => {
     setIsLoadingDetail(true);
     setIsError(false);
     setError(null);
-    hasInitialized.current = false; // Reset to allow form population
+    hasInitialized.current = false;
 
     try {
       const token = getToken("token");
-      const res = await fetch(`${BACKEND_BASE_URL}/directormessage/active`, {
+
+      const res = await fetch(`${API_URL}/directormessage/active`, {
         headers: {
           authorization: `Admin ${token}`,
         },
       });
 
-      if (!res.ok) throw new Error(`HTTP Error: ${res.status}`);
-
       const json = await res.json();
+
+      if (!res.ok) {
+        throw new Error(json.message || `HTTP Error: ${res.status}`);
+      }
+
+      if (!json.success) {
+        throw new Error(json.message || "Failed to fetch Director Message");
+      }
+
       setResponse(json);
     } catch (err) {
       setIsError(true);
@@ -90,12 +100,16 @@ const DirectorMessageAdmin = () => {
   // Populate form when data loads
   useEffect(() => {
     if (response?.data && !hasInitialized.current) {
-      hasInitialized.current = true; // Mark as initialized
+      hasInitialized.current = true;
+
       const d = response.data;
 
       let messageArray = [{ text: "" }];
+
       if (Array.isArray(d.message)) {
-        messageArray = d.message.map((msg: string) => ({ text: msg || "" }));
+        messageArray = d.message.map((msg: string) => ({
+          text: msg || "",
+        }));
       }
 
       reset({
@@ -108,10 +122,13 @@ const DirectorMessageAdmin = () => {
     }
   }, [response, reset]);
 
+  // Update Director Message
   const onSubmit = async (values: FormValues) => {
     setIsUpdating(true);
+
     try {
       const token = getToken("token");
+
       const payload = {
         name: values.name,
         role: values.role,
@@ -120,7 +137,7 @@ const DirectorMessageAdmin = () => {
         message: values.message.map((m) => m.text),
       };
 
-      const res = await fetch(`${BACKEND_BASE_URL}/directormessage/1`, {
+      const res = await fetch(`${API_URL}/directormessage/1`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -129,9 +146,12 @@ const DirectorMessageAdmin = () => {
         body: JSON.stringify(payload),
       });
 
-      if (!res.ok) throw new Error("Failed to update");
-
       const json = await res.json();
+
+      if (!res.ok) {
+        throw new Error(json.message || "Failed to update Director Message");
+      }
+
       handleResponse({
         res: json,
         onSuccess: () => navigate("/admin/about/director-message"),
@@ -143,16 +163,21 @@ const DirectorMessageAdmin = () => {
     }
   };
 
-  if (isLoadingDetail)
+  // Loading state
+  if (isLoadingDetail) {
     return <div className="p-6">Loading from Backend...</div>;
+  }
 
+  // Error state
   if (isError) {
     return (
       <div className="p-6 text-red-500 bg-red-50 m-6 rounded border border-red-200">
         <h2 className="font-bold text-lg mb-2">Failed to load data!</h2>
+
         <pre className="text-xs bg-white p-4 rounded border border-red-100 overflow-auto">
-          {JSON.stringify(error, null, 2)}
+          {error?.message || JSON.stringify(error, null, 2)}
         </pre>
+
         <button
           onClick={fetchData}
           className="mt-4 px-4 py-2 bg-red-500 text-white rounded text-sm hover:bg-red-600"
@@ -167,6 +192,7 @@ const DirectorMessageAdmin = () => {
     <div className="w-full max-w-5xl mx-auto pb-10">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-xl font-semibold">Manage Director Message</h1>
+
         <Button
           type="button"
           onClick={fetchData}
@@ -180,11 +206,12 @@ const DirectorMessageAdmin = () => {
         onSubmit={handleSubmit(onSubmit)}
         className="bg-white p-6 rounded shadow space-y-8"
       >
-        {/* ================= HEADER / HERO ================= */}
+        {/* HEADER / HERO */}
         <div>
           <h2 className="text-lg font-medium border-b pb-2 mb-4">
             Director Info
           </h2>
+
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Input
               label="Name"
@@ -193,6 +220,7 @@ const DirectorMessageAdmin = () => {
               {...register("name", { required: "Required" })}
               error={errors.name}
             />
+
             <Input
               label="Role"
               isRequired
@@ -200,6 +228,7 @@ const DirectorMessageAdmin = () => {
               {...register("role", { required: "Required" })}
               error={errors.role}
             />
+
             <Input
               label="Organization"
               isRequired
@@ -210,16 +239,18 @@ const DirectorMessageAdmin = () => {
           </div>
         </div>
 
-        {/* ================= IMAGE SECTION ================= */}
+        {/* IMAGE SECTION */}
         <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
           <div className="flex items-center gap-3 border-b border-gray-100 pb-4 mb-6">
             <div className="grid h-9 w-9 place-items-center rounded-lg bg-primaryColor/10 text-primaryColor">
               <UserCircle className="h-4 w-4" />
             </div>
+
             <div>
               <h2 className="text-sm font-semibold text-gray-900">
                 Director Photo
               </h2>
+
               <p className="text-xs text-gray-500">
                 Pick an image from the media library.
               </p>
@@ -233,6 +264,7 @@ const DirectorMessageAdmin = () => {
                   <label className="text-sm font-medium text-gray-700">
                     Profile Image <span className="text-red-500">*</span>
                   </label>
+
                   {photoUrl && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200">
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
@@ -243,6 +275,7 @@ const DirectorMessageAdmin = () => {
 
                 <div className="rounded-xl border border-dashed border-gray-200 bg-gray-50/60 p-4 transition hover:border-primaryColor/40 hover:bg-gray-50">
                   <input type="hidden" {...register("photo")} />
+
                   <MediaComponent
                     title={
                       <ImageInputUIComponent
@@ -262,7 +295,7 @@ const DirectorMessageAdmin = () => {
           </div>
         </div>
 
-        {/* ================= MESSAGE PARAGRAPHS ================= */}
+        {/* MESSAGE PARAGRAPHS */}
         <div>
           <div className="flex justify-between items-center border-b pb-2 mb-4">
             <h2 className="text-lg font-medium">Message Paragraphs</h2>
@@ -295,6 +328,7 @@ const DirectorMessageAdmin = () => {
                           error={errors.message?.[index]?.text?.message}
                         />
                       </div>
+
                       {fieldValue.length > 1 && (
                         <button
                           type="button"
@@ -311,6 +345,7 @@ const DirectorMessageAdmin = () => {
                       )}
                     </div>
                   ))}
+
                   <Button
                     type="button"
                     onClick={() =>
@@ -318,7 +353,8 @@ const DirectorMessageAdmin = () => {
                     }
                     className="flex items-center gap-2 text-sm text-primaryColor border border-primaryColor px-4 py-2 rounded hover:bg-primaryColor/5"
                   >
-                    <Plus className="w-4 h-4" /> Add Paragraph
+                    <Plus className="w-4 h-4" />
+                    Add Paragraph
                   </Button>
                 </div>
               );
@@ -326,7 +362,7 @@ const DirectorMessageAdmin = () => {
           />
         </div>
 
-        {/* ================= ACTIONS ================= */}
+        {/* ACTIONS */}
         <div className="flex gap-3 pt-6 border-t">
           <Button
             type="submit"

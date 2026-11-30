@@ -1,4 +1,4 @@
-"use client"; // Ensure this is a client component if using Next.js App Router
+"use client";
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
@@ -6,11 +6,14 @@ import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
 import { Reveal } from "@/components/ui/Reveal";
 
-// ✅ Point this to your backend API
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";
+const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1"
+).replace(/\/+$/, "");
+
+const BACKEND_ORIGIN = API_URL.replace(/\/api\/v1\/?$/, "");
 
 type DirectorData = {
+  id?: number;
   name: string;
   role: string;
   org: string;
@@ -23,19 +26,35 @@ export function DirectorMessage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // ✅ Fetch from the backend
-    fetch(`${API_URL}/directormessage/active`)
-      .then((res) => res.json())
-      .then((json) => {
+    const fetchDirectorMessage = async () => {
+      try {
+        const res = await fetch(`${API_URL}/directormessage/active`, {
+          cache: "no-store",
+        });
+
+        if (!res.ok) {
+          throw new Error(`Failed to fetch Director Message: ${res.status}`);
+        }
+
+        const json = await res.json();
+
         if (json.success && json.data) {
           setData(json.data);
+        } else {
+          setData(null);
         }
-      })
-      .catch((err) => console.error("Failed to load director message:", err))
-      .finally(() => setLoading(false));
+      } catch (err) {
+        console.error("Failed to load director message:", err);
+        setData(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDirectorMessage();
   }, []);
 
-  // Show a placeholder while loading to prevent layout shift
+  // Loading state
   if (loading) {
     return (
       <Section className="bg-primary text-white">
@@ -48,24 +67,35 @@ export function DirectorMessage() {
     );
   }
 
-  // Fallback if the API fails or returns nothing
+  // No active Director Message
   if (!data) return null;
+
+  // Handle relative and absolute image URLs
+  const photoSrc = data.photo
+    ? data.photo.startsWith("http")
+      ? data.photo
+      : `${BACKEND_ORIGIN}/${data.photo.replace(/^\/+/, "")}`
+    : null;
+
+  // Generate director initials
+  const initials = data.name
+    .split(" ")
+    .filter(Boolean)
+    .map((n) => n[0])
+    .join("")
+    .substring(0, 2)
+    .toUpperCase();
 
   return (
     <Section className="bg-primary text-white">
       <Container>
         <div className="grid items-center gap-12 lg:grid-cols-[360px_1fr] lg:gap-20">
-          {/* Photo */}
+          {/* Director Photo */}
           <Reveal direction="right">
             <div className="relative mx-auto aspect-[4/5] w-full max-w-[360px] overflow-hidden rounded-2xl bg-primary-light">
-              {data.photo ? (
+              {photoSrc ? (
                 <Image
-                  // ✅ Prepend backend URL if the photo is a relative path (e.g., /resources/...)
-                  src={
-                    data.photo.startsWith("http")
-                      ? data.photo
-                      : `${API_URL.replace("/api/v1", "")}${data.photo}`
-                  }
+                  src={photoSrc}
                   alt={`${data.name}, ${data.role}`}
                   fill
                   sizes="(min-width: 1024px) 360px, 90vw"
@@ -74,33 +104,27 @@ export function DirectorMessage() {
               ) : (
                 <div className="flex h-full w-full items-center justify-center">
                   <span className="font-display text-7xl font-semibold text-white/15">
-                    {/* ✅ Dynamically generate initials (e.g., "PT" for Prashant Thapa) */}
-                    {data.name
-                      .split(" ")
-                      .map((n) => n[0])
-                      .join("")
-                      .substring(0, 2)
-                      .toUpperCase()}
+                    {initials}
                   </span>
                 </div>
               )}
             </div>
           </Reveal>
 
-          {/* Message */}
+          {/* Director Message */}
           <Reveal direction="left">
             <p className="text-sm font-semibold uppercase tracking-[0.18em] text-accent">
               A message from our {data.role}
             </p>
 
             <div className="mt-6 space-y-5 text-lg leading-relaxed text-white/80">
-              {data.message.map((paragraph, i) => (
-                <p key={i}>{paragraph}</p>
-              ))}
+              {Array.isArray(data.message) &&
+                data.message.map((paragraph, i) => <p key={i}>{paragraph}</p>)}
             </div>
 
             <div className="mt-10 border-t border-white/15 pt-6">
               <p className="font-display text-xl font-semibold">{data.name}</p>
+
               <p className="mt-1 text-sm text-white/60">
                 {data.role}, {data.org}
               </p>

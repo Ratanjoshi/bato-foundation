@@ -3,13 +3,18 @@ import {
   MdKeyboardArrowRight,
   MdOutlineDashboard,
 } from "react-icons/md";
+
 import FullLogo from "../assets/brandLogo.png";
 import SmallLogo from "../assets/smallLogo.webp";
+
 import { SideListMenuType, SideMenuList } from "./sideMenuList";
+
 import { SetStateAction, useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+
 import { checkViewAccessList } from "@/utils/accessHelper";
 import useTranslation from "@/locale/useTranslation";
+
 import { LayoutDashboard } from "lucide-react";
 import Tooltip, { SideBarTooltip } from "@/components/Tooltip";
 
@@ -25,6 +30,7 @@ export default function SideMenu({
   const translate = useTranslation();
   const navigate = useNavigate();
   const viewAccess = checkViewAccessList();
+
   const [isVisible, setIsVisible] = useState<number[]>([]);
   const [isActive, setIsActive] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(false);
@@ -55,6 +61,7 @@ export default function SideMenu({
   const handleNavigate = (name: string, path?: string) => {
     setIsActive(name);
     navigate(path ? path : "");
+
     if (setToggleState) {
       setToggleState(false);
     }
@@ -63,20 +70,14 @@ export default function SideMenu({
   return (
     <div className="w-full h-full bg-white pt-[7px] px-[12px] overflow-y-auto">
       <div
-        className={`flex items-center gap-4 ${shouldShowExpanded ? "px-4 py-2" : "p-0"}`}
+        className={`flex items-center gap-4 ${
+          shouldShowExpanded ? "px-4 py-2" : "p-0"
+        }`}
       >
         {shouldShowExpanded ? (
-          <img
-            src={FullLogo}
-            alt="Logo"
-            className={`h-[3rem] object-contain `}
-          />
+          <img src={FullLogo} alt="Logo" className="h-[3rem] object-contain" />
         ) : (
-          <img
-            src={SmallLogo}
-            alt="Logo"
-            className={`h-[3rem] object-contain `}
-          />
+          <img src={SmallLogo} alt="Logo" className="h-[3rem] object-contain" />
         )}
 
         {shouldShowExpanded && (
@@ -96,7 +97,9 @@ export default function SideMenu({
             currentPath.includes("dashboard")
               ? "bg-gradient-to-r from-primaryColor to-gradientColor text-white"
               : ""
-          } hover:bg-gradient-to-r hover:from-primaryColor hover:to-gradientColor hover:text-white flex  items-center rounded-[0.25rem] py-[0.5rem] px-[0.75rem] cursor-pointer mt-[0.5rem] ${shouldShowExpanded ? "justify-between" : "justify-center"}`}
+          } hover:bg-gradient-to-r hover:from-primaryColor hover:to-gradientColor hover:text-white flex items-center rounded-[0.25rem] py-[0.5rem] px-[0.75rem] cursor-pointer mt-[0.5rem] ${
+            shouldShowExpanded ? "justify-between" : "justify-center"
+          }`}
           onClick={() => handleNavigate("dashboard", "/admin/dashboard")}
         >
           {shouldShowExpanded ? (
@@ -104,6 +107,7 @@ export default function SideMenu({
               <div className="h-[26px] w-[26px] flex-1 flex items-center">
                 <LayoutDashboard size={22} />
               </div>
+
               <p className="font-[400] text-[1rem]">{translate("Dashboard")}</p>
             </div>
           ) : (
@@ -114,12 +118,16 @@ export default function SideMenu({
             </Tooltip>
           )}
         </div>
+
+        {/* Request */}
         <div
           className={`${
             currentPath.includes("approve-request")
               ? "bg-gradient-to-r from-primaryColor to-gradientColor text-white"
               : ""
-          } hover:bg-gradient-to-r hover:from-primaryColor hover:to-gradientColor hover:text-white flex  items-center rounded-[0.25rem] py-[0.5rem] px-[0.75rem] cursor-pointer mt-[0.5rem] ${shouldShowExpanded ? "justify-between" : "justify-center"}`}
+          } hover:bg-gradient-to-r hover:from-primaryColor hover:to-gradientColor hover:text-white flex items-center rounded-[0.25rem] py-[0.5rem] px-[0.75rem] cursor-pointer mt-[0.5rem] ${
+            shouldShowExpanded ? "justify-between" : "justify-center"
+          }`}
           onClick={() => handleNavigate("request", "/admin/approve-request")}
         >
           {shouldShowExpanded ? (
@@ -127,6 +135,7 @@ export default function SideMenu({
               <div className="h-[26px] w-[26px] flex-1 flex items-center">
                 <MdFilterList size={22} />
               </div>
+
               <p className="font-[400] text-[1rem]">{translate("Request")}</p>
             </div>
           ) : (
@@ -147,20 +156,36 @@ export default function SideMenu({
 
         {SideMenuList.map((each: SideListMenuType, index) => {
           const subMenuList = each.menu
-            ? each.menu.map((each) => each.name)
+            ? each.menu.map((item) => item.name)
             : [each.name];
 
-          // ✅ ADDED: Force show if it's the "About" menu
+          // Parent menu access
           const hasAccess =
             each.name === "About" ||
+            each.name === "Donation" ||
+            each.name === "Donation Management" ||
             subMenuList.some((item) => viewAccess.includes(item));
+
+          // Convert menu name into URL-friendly format
+          const normalizedMenuName = each.name
+            .toLowerCase()
+            .replace(/\s+/g, "-");
+
+          // Check whether current page is active
+          const isMenuActive =
+            currentPath.includes(normalizedMenuName) ||
+            currentPath.includes(normalizedMenuName + "-category");
 
           return (
             <div key={index}>
               {each.menu ? (
                 hasAccess && (
                   <div
-                    className={`text-[#2F2B3D] flex items-center rounded-[0.25rem] py-[0.5rem] px-[0.75rem] cursor-pointer ${shouldShowExpanded ? "bg-[#EEEEEF] justify-between" : "justify-center"}`}
+                    className={`text-[#2F2B3D] flex items-center rounded-[0.25rem] py-[0.5rem] px-[0.75rem] cursor-pointer ${
+                      shouldShowExpanded
+                        ? "bg-[#EEEEEF] justify-between"
+                        : "justify-center"
+                    }`}
                     onClick={() => {
                       if (shouldShowExpanded) {
                         if (each.path) {
@@ -176,6 +201,7 @@ export default function SideMenu({
                         <div className="h-[26px] w-[26px] flex items-center">
                           <span className="text-[22px]">{each.icon}</span>
                         </div>
+
                         <p className="font-[400] text-[1rem] text-start">
                           {translate(each.name)}
                         </p>
@@ -198,6 +224,7 @@ export default function SideMenu({
                               <div className="h-[26px] w-[26px] flex items-center">
                                 <span className="text-[22px]">{item.icon}</span>
                               </div>
+
                               <p className="font-[400] text-[1rem] text-start">
                                 {translate(item.name)}
                               </p>
@@ -206,6 +233,7 @@ export default function SideMenu({
                         </div>
                       </SideBarTooltip>
                     )}
+
                     {shouldShowExpanded && (
                       <div>
                         <MdKeyboardArrowRight
@@ -219,13 +247,16 @@ export default function SideMenu({
                 )
               ) : (
                 <>
-                  {viewAccess.includes(each.name) && (
+                  {/* Standalone menu items */}
+                  {(viewAccess.includes(each.name) ||
+                    each.name === "Donation Management") && (
                     <div
-                      className={`text-[#2F2B3D] flex  ${shouldShowExpanded ? "bg-[#EEEEEF] justify-between" : "justify-center"}  items-center rounded-[0.25rem] py-[0.5rem] px-[0.75rem] hover:text-white hover:bg-gradient-to-r hover:from-primaryColor hover:to-gradientColor cursor-pointer ${
-                        currentPath.includes(each.name.toLowerCase()) ||
-                        currentPath.includes(
-                          each.name.toLowerCase() + "-category",
-                        )
+                      className={`text-[#2F2B3D] flex ${
+                        shouldShowExpanded
+                          ? "bg-[#EEEEEF] justify-between"
+                          : "justify-center"
+                      } items-center rounded-[0.25rem] py-[0.5rem] px-[0.75rem] hover:text-white hover:bg-gradient-to-r hover:from-primaryColor hover:to-gradientColor cursor-pointer ${
+                        isMenuActive
                           ? "bg-gradient-to-r from-primaryColor to-gradientColor text-white"
                           : ""
                       }`}
@@ -242,6 +273,7 @@ export default function SideMenu({
                           <div className="h-[26px] w-[26px] flex items-center">
                             <span className="text-[22px]">{each.icon}</span>
                           </div>
+
                           <p className="font-[400] text-[1rem] text-start">
                             {translate(each.name)}
                           </p>
@@ -260,7 +292,7 @@ export default function SideMenu({
                 </>
               )}
 
-              {/* sub menu */}
+              {/* Sub menu */}
               <>
                 {each.menu &&
                   isVisible.includes(each.key) &&
@@ -296,12 +328,14 @@ function SideBarMenuContent({
 }) {
   const translate = useTranslation();
 
-  // ✅ CRITICAL FIX: Force show "Formation", "Leadership", "Director Message", AND "Timeline"
+  // Submenu access
   const hasAccess =
     item.name === "Formation" ||
     item.name === "Leadership" ||
     item.name === "Director Message" ||
-    item.name === "Timeline" || // ✅ Added Timeline
+    item.name === "Timeline" ||
+    item.name === "Gallery" ||
+    item.name === "Why Donate" ||
     viewAccess.includes(item.name);
 
   return (
@@ -311,7 +345,7 @@ function SideBarMenuContent({
           key={index}
           className={`flex items-center gap-[0.5rem] text-[#2F2B3D] hover:text-white px-[1.5rem] py-[0.5rem] rounded-[0.25rem] cursor-pointer hover:bg-gradient-to-r hover:from-primaryColor hover:to-gradientColor ${
             isActive === item.name ||
-            currentPath.includes(item.name.toLowerCase().replace(" ", "-"))
+            currentPath.includes(item.name.toLowerCase().replace(/\s+/g, "-"))
               ? "bg-gradient-to-r from-primaryColor to-gradientColor text-white"
               : ""
           }`}
@@ -320,6 +354,7 @@ function SideBarMenuContent({
           <div className="h-[26px] w-[26px] flex items-center">
             <span className="text-[22px]">{item.icon}</span>
           </div>
+
           {toggleView && (
             <p className="font-[400] text-[1rem] text-start">
               {translate(item.name)}

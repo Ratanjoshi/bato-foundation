@@ -7,8 +7,15 @@ import { Reveal } from "@/components/ui/Reveal";
 
 type FormState = "idle" | "submitting" | "success" | "error";
 
+// Strip trailing slashes so "http://host/api/v1/" and "http://host/api/v1"
+// both produce clean URLs — no "//" in the path.
+const API_BASE = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1"
+).replace(/\/+$/, "");
+
 export function ContactForm() {
   const [state, setState] = useState<FormState>("idle");
+  const [errorMsg, setErrorMsg] = useState<string>("");
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -22,13 +29,51 @@ export function ContactForm() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.name || !form.email || !form.message) {
+    setErrorMsg("");
+
+    if (!form.name.trim() || !form.email.trim() || !form.message.trim()) {
+      setErrorMsg("Please complete the required fields.");
       setState("error");
       return;
     }
+
     setState("submitting");
-    await new Promise((r) => setTimeout(r, 1500));
-    setState("success");
+
+    try {
+      const res = await fetch(`${API_BASE}/contact`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          full_name: form.name.trim(),
+          email: form.email.trim(),
+          // Only send subject when non-empty — avoids null/"" validation errors
+          ...(form.subject.trim() ? { subject: form.subject.trim() } : {}),
+          message: form.message.trim(),
+          // phone intentionally omitted — no column in `contacts`
+        }),
+      });
+
+      const body = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        // Surface the real backend validation error
+        const detail =
+          body?.data?.[0]?.msg ||
+          body?.data?.[0]?.message ||
+          body?.msg ||
+          body?.message ||
+          body?.title ||
+          "Something went wrong. Please try again.";
+        setErrorMsg(detail);
+        setState("error");
+        return;
+      }
+
+      setState("success");
+    } catch {
+      setErrorMsg("Could not reach the server. Please try again later.");
+      setState("error");
+    }
   };
 
   return (
@@ -83,9 +128,7 @@ export function ContactForm() {
               />
             </div>
             {state === "error" && (
-              <p className="text-sm text-red-600">
-                Please complete the required fields.
-              </p>
+              <p className="text-sm text-red-600">{errorMsg}</p>
             )}
             <Button
               type="submit"

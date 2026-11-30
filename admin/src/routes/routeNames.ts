@@ -90,3 +90,19 @@ export const TIMELINE_LIST_ROUTE = "/admin/about/timeline/list";
 export const TIMELINE_ADD_ROUTE = "/admin/about/timeline/";
 export const TIMELINE_EDIT_ROUTE = (id: string | number) =>
   `/admin/about/timeline/${id}`;
+
+// ✅ NEW: Gallery Routes
+export const GALLERY_LIST_ROUTE = "/admin/gallery/list";
+export const GALLERY_ADD_ROUTE = "/admin/gallery/";
+export const GALLERY_EDIT_ROUTE = (id: string | number) =>
+  `/admin/gallery/${id}`;
+
+// Donation Why Routes
+export const DONATION_WHY_LIST_ROUTE = "/admin/donation-why/list";
+export const DONATION_WHY_ADD_ROUTE = "/admin/donation-why/";
+export const DONATION_WHY_EDIT_ROUTE = (id: string | number) =>
+  `/admin/donation-why/${id}`;
+
+export const DONATION_MANAGEMENT_ROUTE = "/admin/donation-management";
+
+export const DONATION_DETAILS_ROUTE = "/admin/donation-management/:id";

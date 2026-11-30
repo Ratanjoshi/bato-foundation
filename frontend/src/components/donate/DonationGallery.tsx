@@ -1,33 +1,107 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X, ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
 import { Badge } from "@/components/ui/Badge";
 import { Reveal } from "@/components/ui/Reveal";
-import { SmartImage } from "@/components/ui/SmartImage";
-import { galleryItems, galleryCategories } from "@/data/gallery";
 import { cn } from "@/lib/utils";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
+
+const MEDIA_BASE_URL = (
+  process.env.NEXT_PUBLIC_IMAGE_BASE_URL || API_BASE_URL
+).replace(/\/+$/, "");
+
+export type GalleryItem = {
+  id: string | number;
+  src: string;
+  caption: string;
+  category: string;
+};
+
+type RawGalleryItem = {
+  id?: string | number;
+  src?: string | null;
+  caption?: string | null;
+  category?: string | null;
+};
+
+function resolveSrc(rawSrc?: string | null): string {
+  if (!rawSrc) return "";
+  let cleaned = rawSrc.trim();
+  cleaned = cleaned.replace(/^(https?:\/\/[^/]+)\/(https?:\/\/)/i, "$2");
+
+  if (/^(https?:\/\/|blob:|data:)/i.test(cleaned)) {
+    return cleaned;
+  }
+
+  const base = API_BASE_URL.replace(/\/+$/, "");
+  const mediaBase = MEDIA_BASE_URL || base;
+  const path = cleaned.replace(/^\/+/, "");
+  return mediaBase ? `${mediaBase}/${path}` : `/${path}`;
+}
+
 export function DonationGallery() {
+  const [items, setItems] = useState<GalleryItem[]>([]);
   const [cat, setCat] = useState("All");
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
+  useEffect(() => {
+    fetch(`${API_BASE_URL.replace(/\/+$/, "")}/api/v1/gallery`, {
+      cache: "no-store",
+    })
+      .then(async (res) => {
+        if (res.status === 304 || res.status === 204) return null;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((json) => {
+        if (!json) return;
+
+        const rawList: RawGalleryItem[] = Array.isArray(json)
+          ? json
+          : Array.isArray(json.data)
+            ? json.data
+            : (json.data?.items ?? json.data?.gallery ?? json.items ?? []);
+
+        const normalized: GalleryItem[] = rawList
+          .map((item, idx) => {
+            const src = resolveSrc(item?.src);
+            if (!src) return null;
+            return {
+              id: item?.id ?? idx + 1,
+              src,
+              caption: (item?.caption ?? "").trim() || "Gallery Image",
+              category: (item?.category ?? "").trim() || "General",
+            };
+          })
+          .filter((item): item is GalleryItem => item !== null);
+
+        setItems(normalized);
+      })
+      .catch((err) => console.error("Failed to fetch gallery:", err));
+  }, []);
+
+  const categories = useMemo(() => {
+    const unique = Array.from(
+      new Set(items.map((g) => g.category).filter(Boolean)),
+    );
+    return ["All", ...unique];
+  }, [items]);
+
   const filtered =
-    cat === "All"
-      ? galleryItems
-      : galleryItems.filter((g) => g.category === cat);
+    cat === "All" ? items : items.filter((g) => g.category === cat);
 
   const active = activeIndex !== null ? filtered[activeIndex] : null;
 
   const countFor = (c: string) =>
-    c === "All"
-      ? galleryItems.length
-      : galleryItems.filter((g) => g.category === c).length;
+    c === "All" ? items.length : items.filter((g) => g.category === c).length;
 
   const close = useCallback(() => setActiveIndex(null), []);
 
@@ -46,7 +120,6 @@ export function DonationGallery() {
     setActiveIndex(null);
   };
 
-  // Keyboard controls + scroll lock while the lightbox is open
   useEffect(() => {
     if (activeIndex === null) return;
 
@@ -69,7 +142,6 @@ export function DonationGallery() {
   return (
     <Section className="bg-muted py-16 sm:py-20 lg:py-24">
       <Container>
-        {/* Header + filters */}
         <div className="max-w-3xl">
           <Reveal>
             <Badge>Impact Gallery</Badge>
@@ -78,7 +150,6 @@ export function DonationGallery() {
             </h2>
           </Reveal>
 
-          {/* Filters — sit directly under the heading */}
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -91,7 +162,7 @@ export function DonationGallery() {
               aria-label="Filter gallery"
               className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:inline-flex sm:max-w-full sm:gap-1 sm:rounded-full sm:border sm:border-primary/10 sm:bg-white/80 sm:p-1.5 sm:shadow-[0_8px_30px_rgba(39,40,60,0.08)] sm:backdrop-blur"
             >
-              {galleryCategories.map((c) => {
+              {categories.map((c) => {
                 const selected = cat === c;
                 const count = countFor(c);
 
@@ -141,7 +212,6 @@ export function DonationGallery() {
           </motion.div>
         </div>
 
-        {/* Grid — fewer columns so each card is large */}
         <motion.div
           layout
           className="mt-10 grid gap-5 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3 xl:gap-8"
@@ -160,28 +230,23 @@ export function DonationGallery() {
                 aria-label={`Open image: ${item.caption}`}
                 className="group relative block aspect-[4/3] w-full overflow-hidden rounded-3xl bg-primary text-left shadow-[0_14px_40px_rgba(39,40,60,0.12)] transition-shadow duration-500 hover:shadow-[0_26px_60px_rgba(39,40,60,0.22)] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 sm:aspect-[4/5] xl:aspect-[4/4.6]"
               >
-                <SmartImage
+                <img
                   src={item.src}
                   alt={item.caption}
-                  fill
-                  className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.07]"
-                  sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                  loading="lazy"
+                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.07]"
                 />
 
-                {/* Always-on gradient so the caption is readable on touch screens */}
                 <div className="absolute inset-0 bg-gradient-to-t from-primary/90 via-primary/20 to-transparent transition-opacity duration-500 group-hover:from-primary" />
 
-                {/* Category chip */}
                 <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-primary shadow-sm backdrop-blur-sm sm:left-5 sm:top-5">
                   {item.category}
                 </span>
 
-                {/* Expand icon */}
                 <span className="absolute right-4 top-4 flex h-10 w-10 translate-y-1 items-center justify-center rounded-full bg-accent text-primary opacity-0 shadow-lg transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 sm:right-5 sm:top-5">
                   <Maximize2 className="h-4 w-4" />
                 </span>
 
-                {/* Caption */}
                 <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
                   <div className="mb-3 h-0.5 w-10 origin-left bg-accent transition-all duration-500 group-hover:w-20" />
                   <p className="font-display text-lg font-semibold leading-snug text-white sm:text-xl">
@@ -200,7 +265,6 @@ export function DonationGallery() {
         )}
       </Container>
 
-      {/* Lightbox */}
       <AnimatePresence>
         {active && (
           <motion.div
@@ -214,7 +278,6 @@ export function DonationGallery() {
             aria-modal="true"
             aria-label={active.caption}
           >
-            {/* Close */}
             <button
               className="absolute right-4 top-4 z-10 rounded-full bg-white/10 p-2.5 text-white transition-colors hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:right-6 sm:top-6"
               onClick={close}
@@ -223,7 +286,6 @@ export function DonationGallery() {
               <X className="h-6 w-6" />
             </button>
 
-            {/* Prev / Next */}
             {filtered.length > 1 && (
               <>
                 <button
@@ -260,12 +322,10 @@ export function DonationGallery() {
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="relative aspect-[4/3] max-h-[70svh] w-full sm:aspect-video">
-                  <SmartImage
+                  <img
                     src={active.src}
                     alt={active.caption}
-                    fill
-                    className="object-cover"
-                    sizes="(max-width: 1024px) 95vw, 1024px"
+                    className="h-full w-full object-cover"
                   />
                 </div>
 

@@ -1,6 +1,7 @@
 // Hardcode the production URL temporarily if you can't access the hosting dashboard
 const API_URL =
-  import.meta.env.VITE_API_URL || "https://bato.yourshousing.com/api/v1";
+  import.meta.env.VITE_BACKEND_BASE_URL ||
+  "https://bato.yourshousing.com/api/v1";
 
 export interface Partner {
   id: number;

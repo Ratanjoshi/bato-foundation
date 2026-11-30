@@ -10,18 +10,20 @@ import {
   MdPeopleAlt,
   MdInfo,
   MdRecordVoiceOver,
-  MdTimeline, // ✅ Added icon for Timeline
+  MdTimeline,
+  MdImage,
+  MdVolunteerActivism,
 } from "react-icons/md";
+
 import { RiSeoLine } from "react-icons/ri";
-import { GiKnightBanner, GiProgression } from "react-icons/gi";
+import { GiKnightBanner, GiProgression, GiCircuitry } from "react-icons/gi";
 import { GrServices, GrTechnology } from "react-icons/gr";
 import { AiFillPropertySafety } from "react-icons/ai";
 import { SiHomepage } from "react-icons/si";
 import { FaBlog, FaBriefcase } from "react-icons/fa";
 import { TbLogs } from "react-icons/tb";
 import { HiNewspaper } from "react-icons/hi";
-import { Sparkles, Home, Users, HeartHandshake } from "lucide-react";
-import { GiCircuitry } from "react-icons/gi";
+import { Sparkles, Home, Users } from "lucide-react";
 
 export type SideListMenuType = {
   key: number;
@@ -56,62 +58,14 @@ export const SideMenuList: SideListMenuType[] = [
     path: "/admin/media-category/list",
     icon: <MdOutlinePermMedia />,
   },
-  {
-    key: 5,
-    name: "Career Management",
-    icon: <FaBriefcase />,
-    menu: [
-      {
-        key: 51,
-        name: "Career Category",
-        path: "/admin/career-category/list",
-        icon: <TbLogs />,
-      },
-      {
-        key: 52,
-        name: "Career",
-        path: "/admin/career/list",
-        icon: <FaBriefcase />,
-      },
-      {
-        key: 53,
-        name: "Applicant",
-        path: "/admin/applicant/list",
-        icon: <MdPeopleAlt />,
-      },
-    ],
-  },
-  {
-    key: 6,
-    name: "Blogs",
-    icon: <FaBlog />,
-    menu: [
-      {
-        key: 61,
-        name: "Blog Category",
-        path: "/admin/blog-category/list",
-        icon: <TbLogs />,
-      },
-      {
-        key: 62,
-        name: "Blog",
-        path: "/admin/blog/list",
-        icon: <FaBlog />,
-      },
-    ],
-  },
+
   {
     key: 7,
     name: "Testimonial",
     path: "/admin/testimonial/list",
     icon: <MdFeedback />,
   },
-  {
-    key: 8,
-    name: "Technology",
-    path: "/admin/technology/list",
-    icon: <GrTechnology />,
-  },
+
   {
     key: 9,
     name: "program pages",
@@ -162,7 +116,6 @@ export const SideMenuList: SideListMenuType[] = [
       },
     ],
   },
-  // ✅ ABOUT MENU (Timeline added)
   {
     key: 11,
     name: "About",
@@ -188,12 +141,42 @@ export const SideMenuList: SideListMenuType[] = [
       },
       {
         key: 114,
-        name: "Timeline", // ✅ NEW
+        name: "Timeline",
         path: "/admin/about/timeline/list",
         icon: <MdTimeline />,
       },
     ],
   },
+
+  // Existing Donation section
+  {
+    key: 16,
+    name: "Donation",
+    icon: <MdVolunteerActivism />,
+    menu: [
+      {
+        key: 161,
+        name: "Gallery",
+        path: "/admin/gallery/list",
+        icon: <MdImage />,
+      },
+      {
+        key: 162,
+        name: "Why Donate",
+        path: "/admin/donation-why/list",
+        icon: <MdVolunteerActivism />,
+      },
+    ],
+  },
+
+  // New separate Donation Management section
+  {
+    key: 18,
+    name: "Donation Management",
+    path: "/admin/donation-management",
+    icon: <MdVolunteerActivism />,
+  },
+
   {
     key: 12,
     name: "Contact",
@@ -209,8 +192,8 @@ export const SideMenuList: SideListMenuType[] = [
   {
     key: 14,
     name: "Email Template",
-    path: "/admin/email-template/list",
     icon: <MdOutlineMailOutline />,
+    path: "/admin/email-template/list",
   },
   {
     key: 15,
@@ -244,8 +227,8 @@ export const SideMenuList: SideListMenuType[] = [
       {
         key: 155,
         name: "SEO",
-        icon: <RiSeoLine />,
         path: "/admin/seo/list",
+        icon: <RiSeoLine />,
       },
       {
         key: 156,
