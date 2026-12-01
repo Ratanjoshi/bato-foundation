@@ -67,7 +67,13 @@ export const BESIDES_PROGRAM_ADD_ROUTE = "/admin/besides-program/";
 
 export const ULTIMATE_DREAM_ROUTE = "/admin/ultimate-dream";
 export const ABOUT_PREVIEW_ROUTE = "/admin/bato-home/about-preview";
+
 export const PARTNERS_LIST_ROUTE = "/admin/bato-home/partners";
+
+export const PARTNERS_ADD_ROUTE = "/admin/bato-home/partners/add";
+
+export const PARTNERS_EDIT_ROUTE = (id: string | number) =>
+  `/admin/bato-home/partners/${id}`;
 
 // ✅ Fixed: was missing /admin prefix
 export const WHAT_WE_DO_LIST_ROUTE = "/admin/what-we-do/list";

@@ -1,15 +1,15 @@
 const express = require("express");
 const router = express.Router();
+
 const partnerController = require("../controllers/partnerController");
 
-// Add your auth middleware here if you have one (e.g., router.use(authMiddleware))
-// router.use(authMiddleware);
-
+// Public and admin list
 router
   .route("/")
   .get(partnerController.getPartners)
   .post(partnerController.createPartner);
 
+// Update and delete
 router
   .route("/:id")
   .put(partnerController.updatePartner)

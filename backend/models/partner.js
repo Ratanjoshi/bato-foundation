@@ -1,4 +1,5 @@
 "use strict";
+
 const { Model } = require("sequelize");
 
 module.exports = (sequelize, DataTypes) => {
@@ -17,6 +18,19 @@ module.exports = (sequelize, DataTypes) => {
           notEmpty: true,
         },
       },
+
+      // Partner logo image URL/path
+      logo: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
+
+      // Partner website URL
+      website: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
+
       isActive: {
         type: DataTypes.BOOLEAN,
         defaultValue: true,

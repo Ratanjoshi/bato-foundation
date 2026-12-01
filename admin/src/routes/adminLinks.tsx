@@ -72,6 +72,7 @@ import DonationWhyList from "@/pages/DonationWhy";
 import AddEditDonationWhy from "@/pages/DonationWhy/AddEditDonationWhy";
 import DonationList from "@/pages/DonationManagement/DonationList";
 import DonationDetails from "@/pages/DonationManagement/DonationDetails";
+import AddEditPartner from "@/pages/Partners/AddEditPartner";
 export const adminLinks = [
   { path: "dashboard", element: <Dashboard /> },
   { path: "auth/list", element: <Users /> },
@@ -141,7 +142,8 @@ export const adminLinks = [
   // ✅ BATO Home
   { path: "bato-home/about-preview", element: <AboutPreview /> },
   { path: "bato-home/partners", element: <Partners /> },
-
+  { path: "bato-home/partners/add", element: <AddEditPartner /> },
+  { path: "bato-home/partners/:id", element: <AddEditPartner /> },
   // ✅ What We Do
   { path: "what-we-do/list", element: <WhatWeDoList /> },
   { path: "what-we-do", element: <WhatWeDoForm /> },

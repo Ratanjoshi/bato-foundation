@@ -47,6 +47,7 @@ export const api = createApi({
     "gallery", // ✅ ADDED GALLERY HERE
     "donation-why",
     "DonationManagement",
+    "partners",
   ],
   endpoints: () => ({}),
 });
