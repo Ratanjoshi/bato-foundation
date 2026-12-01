@@ -30,7 +30,6 @@ type DonationResponse = {
 };
 
 // Configure NEXT_PUBLIC_API_URL in your environment.
-// Local development fallback is retained.
 const API_URL = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1"
 ).replace(/\/+$/, "");
@@ -75,16 +74,12 @@ export function DonationFormSection() {
     const amount =
       selectedAmount === "custom" ? Number(customValue) : selectedAmount;
 
-    // Name validation
-    // Supports Nepali and international BMP characters without /u.
+    // English-only name validation
     if (!name) {
       newErrors.name = "Full name is required.";
     } else if (name.length < 2) {
       newErrors.name = "Name must contain at least 2 characters.";
-    } else if (
-      /[0-9]/.test(name) ||
-      !/^[A-Za-z\u0080-\uFFFF .'\u2019-]+$/.test(name)
-    ) {
+    } else if (!/^[A-Za-z .'-]+$/.test(name)) {
       newErrors.name = "Please enter a valid name.";
     }
 

@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
 import { MapPin, Tag, Activity, ArrowLeft } from "lucide-react";
-
 import Link from "next/link";
 
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -22,12 +21,12 @@ import type { Program } from "@/types/program";
 | Dynamic Route Configuration
 |--------------------------------------------------------------------------
 |
-| Allows program pages that were not generated during build
-| to be generated when visitors request them.
+| Always render this page dynamically.
+| This ensures visitors receive the latest program data from the backend.
 |
 */
 
-export const dynamicParams = true;
+export const dynamic = "force-dynamic";
 
 /*
 |--------------------------------------------------------------------------
@@ -42,32 +41,8 @@ async function getProgram(slug: string): Promise<Program | undefined> {
     return programs.find((program) => program.slug === slug);
   } catch (error) {
     console.error("Error fetching program details:", error);
+
     return undefined;
-  }
-}
-
-/*
-|--------------------------------------------------------------------------
-| GENERATE STATIC PARAMS
-|--------------------------------------------------------------------------
-|
-| Fetch existing programs during build.
-| If the backend is unavailable, return an empty array
-| instead of stopping the entire production build.
-|
-*/
-
-export async function generateStaticParams() {
-  try {
-    const programs = await getPrograms();
-
-    return programs.map((program) => ({
-      slug: program.slug,
-    }));
-  } catch (error) {
-    console.error("Could not fetch BATO programs during build:", error);
-
-    return [];
   }
 }
 
