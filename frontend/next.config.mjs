@@ -6,13 +6,13 @@ const nextConfig = {
       {
         protocol: "https",
         hostname: "bato.yourshousing.com",
-        pathname: "/**", // This allows ANY path on your backend domain
+        pathname: "/**",
       },
       {
         protocol: "http",
         hostname: "localhost",
         port: "8080",
-        pathname: "/**", // Allows local testing
+        pathname: "/**",
       },
     ],
   },

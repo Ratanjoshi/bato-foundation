@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { Formation, FormationData } from "@/components/about/Formation"; // ✅ Import type
+import { Formation, FormationData } from "@/components/about/Formation";
 import { TimelineSection } from "@/components/about/TimelineSection";
 import { MissionVision } from "@/components/about/MissionVision";
-import { CoreValues } from "@/components/about/CoreValues";
 import { Leadership } from "@/components/about/Leadership";
 import { DirectorMessage } from "@/components/about/DirectorMessage";
 import { MissionCTA } from "@/components/shared/MissionCTA";
@@ -15,11 +14,13 @@ export const metadata: Metadata = {
     "How BATO Foundation was formed — our mission, vision, timeline, values and leadership team.",
 };
 
-// ✅ 1. Create the fetch function
+const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1"
+).replace(/\/+$/, "");
+
 async function getFormationData(): Promise<FormationData | null> {
   try {
-    // Adjust the URL if your backend is hosted elsewhere in production
-    const res = await fetch("http://localhost:8080/api/v1/formation", {
+    const res = await fetch(`${API_URL}/formation`, {
       next: { revalidate: 60 }, // Caches data for 60 seconds
     });
 
@@ -36,9 +37,7 @@ async function getFormationData(): Promise<FormationData | null> {
   }
 }
 
-// ✅ 2. Make the page function async
 export default async function AboutPage() {
-  // ✅ 3. Fetch the data
   const formationData = await getFormationData();
 
   return (
@@ -50,10 +49,11 @@ export default async function AboutPage() {
         image="/images/gallery/header/about.jpg"
       />
 
-      {/* ✅ 4. Pass the data to the component */}
-      <Formation data={formationData} />
+      <div className="bg-white">
+        <Formation data={formationData} />
+        <TimelineSection />
+      </div>
 
-      <TimelineSection />
       <MissionVision />
 
       <Leadership />

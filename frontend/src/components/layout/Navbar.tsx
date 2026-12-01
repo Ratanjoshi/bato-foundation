@@ -26,7 +26,7 @@ export function Navbar() {
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
-  // Floating pill after 40px; hide when scrolling down, show when scrolling up
+  // Glass effect after 40px; hide when scrolling down, show when scrolling up
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY;
@@ -61,16 +61,17 @@ export function Navbar() {
           hidden && !open ? "-translate-y-[140%]" : "translate-y-0",
         )}
       >
+        {/* Floating pill: visible from the first moment the site opens.
+            Solid navy at the top, soft glass after scrolling. */}
         <div
           className={cn(
-            "mx-auto flex items-center justify-between border transition-[max-width,padding,margin,background-color,border-color,box-shadow,border-radius] duration-500 ease-out",
+            "mx-auto mt-3 flex max-w-[1080px] items-center justify-between rounded-full border border-white/10 py-2 pl-2 pr-2 shadow-[0_18px_50px_-12px_rgba(10,16,36,0.55)] transition-[background-color,backdrop-filter] duration-500",
             scrolled
-              ? "mt-3 max-w-[1080px] rounded-full border-white/10 bg-primary-dark/80 py-2 pl-2 pr-2 shadow-[0_18px_50px_-12px_rgba(10,16,36,0.55)] backdrop-blur-xl"
-              : "mt-0 max-w-container rounded-none border-transparent bg-transparent py-4 pl-2 pr-2 sm:px-3",
+              ? "bg-primary-dark/80 backdrop-blur-xl"
+              : "bg-primary-dark",
           )}
         >
-          {/* Logo image on a white chip so it stays readable on the
-              dark glass bar and over the navy hero. */}
+          {/* Logo image on a white chip so it stays readable on the dark bar */}
           <Link
             href="/"
             aria-label="BATO Foundation home"

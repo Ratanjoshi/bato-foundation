@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Loader2, QrCode } from "lucide-react";
+import { Loader2, QrCode, ShieldCheck } from "lucide-react";
 
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
@@ -20,6 +20,17 @@ type FormErrors = {
   amount?: string;
 };
 
+type DonationResponse = {
+  success?: boolean;
+  message?: string;
+  msg?: string;
+  data?: {
+    paymentUrl?: string;
+  };
+};
+
+// Configure NEXT_PUBLIC_API_URL in your environment.
+// Local development fallback is retained.
 const API_URL = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1"
 ).replace(/\/+$/, "");
@@ -43,7 +54,6 @@ export function DonationFormSection() {
   const update = (key: string, value: string) => {
     setForm((prev) => ({ ...prev, [key]: value }));
 
-    // Clear the specific field error when the user edits it
     if (key === "name" || key === "email") {
       setErrors((prev) => ({
         ...prev,
@@ -55,7 +65,7 @@ export function DonationFormSection() {
     setErrorMessage("");
   };
 
-  // Validate name, email, and amount separately
+  // Validate form fields
   const validateForm = () => {
     const newErrors: FormErrors = {};
 
@@ -66,11 +76,15 @@ export function DonationFormSection() {
       selectedAmount === "custom" ? Number(customValue) : selectedAmount;
 
     // Name validation
+    // Supports Nepali and international BMP characters without /u.
     if (!name) {
       newErrors.name = "Full name is required.";
     } else if (name.length < 2) {
       newErrors.name = "Name must contain at least 2 characters.";
-    } else if (/[0-9]/.test(name) || !/^[\p{L}\p{M} .'-]+$/u.test(name)) {
+    } else if (
+      /[0-9]/.test(name) ||
+      !/^[A-Za-z\u0080-\uFFFF .'\u2019-]+$/.test(name)
+    ) {
       newErrors.name = "Please enter a valid name.";
     }
 
@@ -83,7 +97,7 @@ export function DonationFormSection() {
 
     // Donation amount validation
     if (!Number.isSafeInteger(amount) || amount <= 0) {
-      newErrors.amount = "Please enter a valid donation amount.";
+      newErrors.amount = "Please enter a valid whole donation amount.";
     }
 
     setErrors(newErrors);
@@ -97,7 +111,6 @@ export function DonationFormSection() {
 
     setErrorMessage("");
 
-    // Stop submission if validation fails
     if (!validateForm()) {
       setState("idle");
       return;
@@ -124,12 +137,23 @@ export function DonationFormSection() {
         }),
       });
 
-      const result = await response.json();
+      // Handle invalid or non-JSON server responses
+      const result: DonationResponse | null = await response
+        .json()
+        .catch(() => null);
 
-      if (!response.ok || !result.success || !result.data?.paymentUrl) {
+      if (!response.ok) {
         throw new Error(
-          result.message ||
-            result.msg ||
+          result?.message ||
+            result?.msg ||
+            `Payment request failed (${response.status}).`,
+        );
+      }
+
+      if (!result?.success || !result.data?.paymentUrl) {
+        throw new Error(
+          result?.message ||
+            result?.msg ||
             "Unable to start your donation payment.",
         );
       }
@@ -158,12 +182,17 @@ export function DonationFormSection() {
           <h2 className="mt-5 font-display text-3xl font-semibold text-primary md:text-4xl">
             Give in a minute.
           </h2>
+
+          <p className="mt-3 max-w-xl text-sm leading-7 text-muted">
+            Your contribution helps us create meaningful opportunities and build
+            a better future for communities.
+          </p>
         </Reveal>
 
         <div className="mt-12 grid gap-8 lg:grid-cols-[1.4fr_1fr]">
           {/* Donation Form */}
           <Reveal>
-            <div className="rounded-3xl border border-border bg-surface p-8 md:p-10">
+            <div className="rounded-3xl border border-border bg-surface p-6 md:p-10">
               <form onSubmit={handleSubmit} className="space-y-6" noValidate>
                 {/* Donation Amount */}
                 <div>
@@ -176,12 +205,15 @@ export function DonationFormSection() {
                       <button
                         type="button"
                         key={amount}
+                        aria-pressed={selectedAmount === amount}
                         onClick={() => {
                           setSelectedAmount(amount);
+
                           setErrors((prev) => ({
                             ...prev,
                             amount: undefined,
                           }));
+
                           setState("idle");
                           setErrorMessage("");
                         }}
@@ -192,19 +224,23 @@ export function DonationFormSection() {
                             : "border-border text-primary/50 hover:border-accent/50",
                         )}
                       >
-                        {amount.toLocaleString()}
+                        NPR {amount.toLocaleString()}
                       </button>
                     ))}
                   </div>
 
+                  {/* Custom Amount */}
                   <button
                     type="button"
+                    aria-pressed={selectedAmount === "custom"}
                     onClick={() => {
                       setSelectedAmount("custom");
+
                       setErrors((prev) => ({
                         ...prev,
                         amount: undefined,
                       }));
+
                       setState("idle");
                       setErrorMessage("");
                     }}
@@ -226,14 +262,17 @@ export function DonationFormSection() {
                       value={customValue}
                       onChange={(e) => {
                         setCustomValue(e.target.value);
+
                         setErrors((prev) => ({
                           ...prev,
                           amount: undefined,
                         }));
+
                         setState("idle");
                         setErrorMessage("");
                       }}
                       placeholder="Enter amount in NPR"
+                      aria-label="Custom donation amount in NPR"
                       aria-invalid={!!errors.amount}
                       aria-describedby={
                         errors.amount ? "amount-error" : undefined
@@ -297,7 +336,10 @@ export function DonationFormSection() {
 
                 {/* API Error Message */}
                 {state === "error" && errorMessage && (
-                  <p className="text-sm text-red-600" role="alert">
+                  <p
+                    className="rounded-xl bg-red-50 p-3 text-sm text-red-600"
+                    role="alert"
+                  >
                     {errorMessage}
                   </p>
                 )}
@@ -318,50 +360,75 @@ export function DonationFormSection() {
                     "Donate Now"
                   )}
                 </Button>
+
+                <p className="text-center text-xs text-muted">
+                  Please verify your donation details before continuing to
+                  payment.
+                </p>
               </form>
             </div>
           </Reveal>
 
-          {/* FonePay QR Information */}
+          {/* Khalti Payment Information */}
           <Reveal direction="left">
             <div className="flex h-full flex-col rounded-3xl bg-primary p-8 text-white md:p-10">
-              <QrCode className="h-10 w-10 text-accent" />
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10">
+                <QrCode className="h-7 w-7 text-accent" />
+              </div>
 
-              <h3 className="mt-5 font-display text-2xl font-semibold">
-                Scan to Donate
+              <h3 className="mt-6 font-display text-2xl font-semibold">
+                Secure Online Donation
               </h3>
 
-              <p className="mt-2 text-sm text-white/60">
-                Use FonePay or any supported wallet to scan and give instantly.
+              <p className="mt-3 text-sm leading-7 text-white/65">
+                Make your contribution easily through our online donation
+                process.
               </p>
 
-              <div className="mt-8 flex aspect-square w-full max-w-[240px] items-center justify-center self-center rounded-2xl bg-white p-4">
-                <div className="flex h-full w-full items-center justify-center rounded-xl border-2 border-dashed border-primary/15 text-center text-xs text-primary/35">
-                  FonePay QR
-                  <br />
-                  Placeholder
+              <div className="my-8 flex flex-1 flex-col items-center justify-center rounded-2xl border border-white/10 bg-white/5 p-6 text-center">
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white/10">
+                  <ShieldCheck className="h-9 w-9 text-accent" />
+                </div>
+
+                <h4 className="mt-5 text-lg font-semibold">
+                  Simple and Secure
+                </h4>
+
+                <p className="mt-2 max-w-xs text-sm leading-7 text-white/60">
+                  Select your donation amount, enter your details and continue
+                  to the Khalti payment page.
+                </p>
+              </div>
+
+              <div className="space-y-4">
+                <div className="flex items-start gap-3">
+                  <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+
+                  <div>
+                    <p className="text-sm font-semibold">
+                      Secure payment redirect
+                    </p>
+
+                    <p className="mt-1 text-xs leading-6 text-white/55">
+                      Your payment is processed through the configured payment
+                      gateway.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <QrCode className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+
+                  <div>
+                    <p className="text-sm font-semibold">Convenient donation</p>
+
+                    <p className="mt-1 text-xs leading-6 text-white/55">
+                      Choose from suggested amounts or enter your own donation
+                      amount.
+                    </p>
+                  </div>
                 </div>
               </div>
-
-              <div className="mt-8 space-y-2 text-sm text-white/60">
-                <p>
-                  <strong className="text-white">Account Name:</strong> [Add
-                  account name]
-                </p>
-
-                <p>
-                  <strong className="text-white">Account No:</strong> [Add
-                  number]
-                </p>
-
-                <p>
-                  <strong className="text-white">Bank:</strong> [Add bank]
-                </p>
-              </div>
-
-              <p className="mt-6 text-xs italic text-white/35">
-                * Payment details are placeholders — verify before publishing.
-              </p>
             </div>
           </Reveal>
         </div>

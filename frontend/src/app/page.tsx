@@ -7,17 +7,21 @@ import { WhyBato } from "@/components/home/WhyBato";
 import { MissionCTA } from "@/components/shared/MissionCTA";
 import { DonationCTA } from "@/components/shared/DonationCTA";
 import { ContactPreview } from "@/components/home/ContactPreview";
+import { HeroSection } from "@/components/home/HeroSection"; // use your real path
+
+// ...
+<HeroSection />; // instead of <Hero />
 
 export default function HomePage() {
   return (
     <>
-      <Hero />
+      <HeroSection />
       <AboutPreview />
       <WhatWeDo />
-      <Partners />
+
       <WhyBato />
       <FeaturedPrograms />
-
+      <Partners />
       <MissionCTA />
       <DonationCTA />
       <ContactPreview />

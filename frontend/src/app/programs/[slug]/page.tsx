@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-
 import type { Metadata } from "next";
 
 import { MapPin, Tag, Activity, ArrowLeft } from "lucide-react";
@@ -7,7 +6,6 @@ import { MapPin, Tag, Activity, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
 import { PageHeader } from "@/components/shared/PageHeader";
-
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
 import { Button } from "@/components/ui/Button";
@@ -20,43 +18,65 @@ import { getPrograms } from "@/lib/api/programs";
 import type { Program } from "@/types/program";
 
 /*
- * ---------------------------------------------------------
- * FIND PROGRAM BY SLUG
- * ---------------------------------------------------------
- *
- * The slug comes from the URL:
- *
- * /programs/frontend-developer
- *
- * Then we get the matching program from the backend.
- */
+|--------------------------------------------------------------------------
+| Dynamic Route Configuration
+|--------------------------------------------------------------------------
+|
+| Allows program pages that were not generated during build
+| to be generated when visitors request them.
+|
+*/
+
+export const dynamicParams = true;
+
+/*
+|--------------------------------------------------------------------------
+| FIND PROGRAM BY SLUG
+|--------------------------------------------------------------------------
+*/
+
 async function getProgram(slug: string): Promise<Program | undefined> {
-  const programs = await getPrograms();
+  try {
+    const programs = await getPrograms();
 
-  return programs.find((program) => program.slug === slug);
+    return programs.find((program) => program.slug === slug);
+  } catch (error) {
+    console.error("Error fetching program details:", error);
+    return undefined;
+  }
 }
 
 /*
- * ---------------------------------------------------------
- * STATIC PARAMS
- * ---------------------------------------------------------
- *
- * This generates routes for the programs that currently
- * exist in the backend.
- */
+|--------------------------------------------------------------------------
+| GENERATE STATIC PARAMS
+|--------------------------------------------------------------------------
+|
+| Fetch existing programs during build.
+| If the backend is unavailable, return an empty array
+| instead of stopping the entire production build.
+|
+*/
+
 export async function generateStaticParams() {
-  const programs = await getPrograms();
+  try {
+    const programs = await getPrograms();
 
-  return programs.map((program) => ({
-    slug: program.slug,
-  }));
+    return programs.map((program) => ({
+      slug: program.slug,
+    }));
+  } catch (error) {
+    console.error("Could not fetch BATO programs during build:", error);
+
+    return [];
+  }
 }
 
 /*
- * ---------------------------------------------------------
- * PAGE METADATA
- * ---------------------------------------------------------
- */
+|--------------------------------------------------------------------------
+| PAGE METADATA
+|--------------------------------------------------------------------------
+*/
+
 export async function generateMetadata({
   params,
 }: {
@@ -66,21 +86,23 @@ export async function generateMetadata({
 
   if (!program) {
     return {
-      title: "Program Not Found",
+      title: "Program Not Found | BATO Foundation",
+      description: "The requested program could not be found.",
     };
   }
 
   return {
-    title: program.title,
+    title: `${program.title} | BATO Foundation`,
     description: program.description,
   };
 }
 
 /*
- * ---------------------------------------------------------
- * PROGRAM DETAIL PAGE
- * ---------------------------------------------------------
- */
+|--------------------------------------------------------------------------
+| PROGRAM DETAIL PAGE
+|--------------------------------------------------------------------------
+*/
+
 export default async function ProgramDetail({
   params,
 }: {
@@ -88,10 +110,6 @@ export default async function ProgramDetail({
 }) {
   const program = await getProgram(params.slug);
 
-  /*
-   * If the slug doesn't exist in the backend,
-   * show Next.js 404 page.
-   */
   if (!program) {
     notFound();
   }
@@ -112,9 +130,7 @@ export default async function ProgramDetail({
           </Link>
 
           <div className="grid gap-12 lg:grid-cols-[1.5fr_1fr]">
-            {/* ------------------------------------------------
-                PROGRAM CONTENT
-            ------------------------------------------------ */}
+            {/* PROGRAM CONTENT */}
             <Reveal>
               <div className="relative h-80 overflow-hidden rounded-3xl md:h-[460px]">
                 <ParallaxImage
@@ -129,15 +145,15 @@ export default async function ProgramDetail({
                   {program.description}
                 </p>
 
-                <p className="leading-relaxed text-primary/65">
-                  {program.longDescription}
-                </p>
+                {program.longDescription && (
+                  <p className="leading-relaxed text-primary/65">
+                    {program.longDescription}
+                  </p>
+                )}
               </div>
             </Reveal>
 
-            {/* ------------------------------------------------
-                PROGRAM DETAILS
-            ------------------------------------------------ */}
+            {/* PROGRAM DETAILS */}
             <Reveal direction="left">
               <aside className="sticky top-32 h-fit rounded-3xl border border-border bg-muted p-8">
                 <h3 className="font-display text-xl font-semibold text-primary">
@@ -173,7 +189,7 @@ export default async function ProgramDetail({
                   </li>
                 </ul>
 
-                {/* Actions */}
+                {/* ACTIONS */}
                 <div className="mt-8 space-y-3">
                   <Button href="/donate" className="w-full">
                     Support This Programme

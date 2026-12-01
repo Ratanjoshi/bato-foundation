@@ -26,8 +26,13 @@ const config: Config = {
         border: "#E4E1D8",
       },
       fontFamily: {
-        display: ["var(--font-display)", "Georgia", "serif"],
-        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        display: [
+          "var(--font-sans)",
+          "system-ui",
+          "-apple-system",
+          "sans-serif",
+        ],
+        sans: ["var(--font-sans)", "system-ui", "-apple-system", "sans-serif"],
       },
       maxWidth: {
         container: "1240px",

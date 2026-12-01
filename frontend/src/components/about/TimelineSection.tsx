@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
-  AnimatePresence,
   motion,
   useReducedMotion,
   useScroll,
   useSpring,
+  useTransform,
 } from "framer-motion";
+import { RotateCw } from "lucide-react";
 
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
@@ -36,14 +37,198 @@ function getTimelineImageSrc(image: string): string {
   return `${BACKEND_ORIGIN}/${image.replace(/^\/+/, "")}`;
 }
 
+/* -------------------------------------------------------------------------- */
+/*  Reusable pieces                                                           */
+/* -------------------------------------------------------------------------- */
+
+function StatePanel({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="mx-auto flex min-h-[240px] w-full max-w-xl flex-col items-center justify-center gap-4 rounded-3xl bg-white p-8 text-center shadow-[0_24px_60px_-30px_rgba(39,40,60,0.25)]">
+      {children}
+    </div>
+  );
+}
+
+function TimelineSkeleton() {
+  return (
+    <div className="space-y-16" aria-hidden="true">
+      {[0, 1].map((i) => (
+        <div
+          key={i}
+          className="grid animate-pulse gap-8 pl-12 lg:grid-cols-2 lg:gap-24 lg:pl-0"
+        >
+          <div className="aspect-[4/3] rounded-3xl bg-primary/10" />
+          <div className="space-y-4 self-center">
+            <div className="h-14 w-32 rounded bg-primary/10" />
+            <div className="h-6 w-2/3 rounded bg-primary/10" />
+            <div className="h-4 w-full rounded bg-primary/5" />
+            <div className="h-4 w-4/5 rounded bg-primary/5" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+type EntryProps = {
+  item: TimelineItem;
+  index: number;
+  isActive: boolean;
+  isPassed: boolean;
+  reduceMotion: boolean;
+  onEnter: () => void;
+};
+
+function TimelineEntry({
+  item,
+  index,
+  isActive,
+  isPassed,
+  reduceMotion,
+  onEnter,
+}: EntryProps) {
+  const ref = useRef<HTMLLIElement>(null);
+
+  // Even entries: image left / text right. Odd entries: mirrored.
+  const imageLeft = index % 2 === 0;
+  const imageCol = imageLeft ? "lg:col-start-1" : "lg:col-start-2";
+  const textCol = imageLeft ? "lg:col-start-2" : "lg:col-start-1";
+
+  // Per-entry scroll progress drives the image motion.
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start end", "end start"],
+  });
+
+  // Frame drifts up slightly; the photo inside moves the opposite way.
+  const frameY = useTransform(
+    scrollYProgress,
+    [0, 1],
+    reduceMotion ? [0, 0] : [32, -32],
+  );
+  const photoY = useTransform(
+    scrollYProgress,
+    [0, 1],
+    reduceMotion ? ["0%", "0%"] : ["-7%", "7%"],
+  );
+
+  return (
+    <motion.li
+      ref={ref}
+      className="relative grid gap-8 pl-12 sm:pl-16 lg:grid-cols-2 lg:gap-x-28 lg:pl-0"
+      onViewportEnter={onEnter}
+      viewport={{ margin: "-45% 0px -45% 0px" }}
+    >
+      {/* Marker on the spine */}
+      <span
+        aria-hidden="true"
+        className={`absolute left-0 top-1 z-10 grid h-8 w-8 place-items-center rounded-full border-2 bg-white ring-[6px] ring-muted transition-all duration-500 lg:left-1/2 lg:top-10 lg:-translate-x-1/2 ${
+          isPassed ? "border-accent" : "border-primary/15"
+        } ${isActive ? "scale-110" : ""}`}
+      >
+        <span
+          className={`h-2.5 w-2.5 rounded-full transition-colors duration-500 ${
+            isPassed ? "bg-accent" : "bg-primary/15"
+          }`}
+        />
+      </span>
+
+      {/* Image: slides in from its side and drifts while scrolling */}
+      {item.image && (
+        <motion.div
+          style={{ y: frameY }}
+          className={`${imageCol} lg:row-start-1`}
+        >
+          <motion.div
+            initial={
+              reduceMotion ? false : { opacity: 0, x: imageLeft ? -56 : 56 }
+            }
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: reduceMotion ? 0 : 0.9, ease }}
+            className="group relative isolate"
+          >
+            {/* Offset backdrop */}
+            <div
+              aria-hidden="true"
+              className={`absolute inset-0 -z-10 rounded-[1.75rem] bg-primary/10 transition-transform duration-500 ease-out ${
+                imageLeft
+                  ? "translate-x-3 translate-y-3 group-hover:translate-x-4 group-hover:translate-y-4"
+                  : "-translate-x-3 translate-y-3 group-hover:-translate-x-4 group-hover:translate-y-4"
+              }`}
+            />
+
+            {/* White frame */}
+            <div className="rounded-[1.75rem] bg-white p-2 shadow-[0_30px_70px_-30px_rgba(39,40,60,0.3)]">
+              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[1.25rem] bg-primary/10">
+                <motion.div
+                  style={{ y: photoY }}
+                  className="absolute inset-x-0 -top-[10%] h-[120%]"
+                >
+                  <Image
+                    src={getTimelineImageSrc(item.image)}
+                    alt={item.title}
+                    fill
+                    sizes="(min-width: 1024px) 42vw, (min-width: 640px) 80vw, 100vw"
+                    className="object-cover transition duration-700 ease-out group-hover:scale-105"
+                    priority={index === 0}
+                    unoptimized
+                  />
+                </motion.div>
+              </div>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+
+      {/* Story: slides in from the opposite side */}
+      <motion.div
+        initial={reduceMotion ? false : { opacity: 0, x: imageLeft ? 40 : -40 }}
+        whileInView={{ opacity: 1, x: 0 }}
+        viewport={{ once: true, amount: 0.3 }}
+        transition={{ duration: reduceMotion ? 0 : 0.9, delay: 0.12, ease }}
+        className={`${textCol} lg:row-start-1 lg:self-center`}
+      >
+        <p
+          className={`font-display text-6xl font-semibold leading-none tracking-tight transition-colors duration-500 sm:text-7xl lg:text-8xl ${
+            isActive ? "text-primary" : "text-primary/20"
+          }`}
+        >
+          {item.year}
+        </p>
+
+        <div
+          aria-hidden="true"
+          className={`mt-6 h-0.5 rounded-full bg-accent transition-all duration-700 ${
+            isActive ? "w-16" : "w-8"
+          }`}
+        />
+
+        <h3 className="mt-6 font-display text-2xl font-semibold leading-snug text-primary sm:text-3xl">
+          {item.title}
+        </h3>
+
+        <p className="mt-4 max-w-xl text-base leading-7 text-primary/70 sm:text-lg sm:leading-8">
+          {item.description}
+        </p>
+      </motion.div>
+    </motion.li>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Section                                                                   */
+/* -------------------------------------------------------------------------- */
+
 export function TimelineSection() {
-  const reduceMotion = useReducedMotion();
-  const listRef = useRef<HTMLOListElement>(null);
+  const reduceMotion = useReducedMotion() ?? false;
+  const listWrapRef = useRef<HTMLDivElement>(null);
 
   const [active, setActive] = useState(0);
   const [timelineItems, setTimelineItems] = useState<TimelineItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   // Fetch timeline data from the backend.
   useEffect(() => {
@@ -78,11 +263,11 @@ export function TimelineSection() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [attempt]);
 
-  // Scroll-linked progress for the timeline line.
+  // Scroll-linked fill for the spine. The wrapper is always mounted.
   const { scrollYProgress } = useScroll({
-    target: listRef,
+    target: listWrapRef,
     offset: ["start 70%", "end 60%"],
   });
 
@@ -94,264 +279,88 @@ export function TimelineSection() {
 
   const lineScale = reduceMotion ? scrollYProgress : smooth;
 
-  const current = timelineItems[active];
+  const hasItems = !loading && !error && timelineItems.length > 0;
 
   return (
-    <Section className="relative isolate overflow-hidden bg-primary py-24 text-white md:py-32">
-      {/* Ambient glows */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-40 -top-48 -z-10 h-[34rem] w-[34rem] rounded-full bg-accent/10 blur-3xl"
-      />
-
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-56 -left-40 -z-10 h-[30rem] w-[30rem] rounded-full bg-white/[0.04] blur-3xl"
-      />
-
+    <Section className="relative isolate overflow-hidden bg-muted py-24 text-primary md:py-32">
       <Container>
-        <div className="grid gap-14 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-20">
-          {/* LEFT: sticky header + image stage */}
-          <div className="lg:sticky lg:top-24 lg:self-start">
-            <motion.header
-              className="max-w-xl"
-              initial={reduceMotion ? false : { opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.4 }}
-              transition={{ duration: 0.8, ease }}
-            >
-              <Badge className="text-accent">Our journey</Badge>
+        {/* Header */}
+        <motion.header
+          className="mx-auto max-w-2xl text-center"
+          initial={reduceMotion ? false : { opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.4 }}
+          transition={{ duration: 0.8, ease }}
+        >
+          <Badge>Our journey</Badge>
 
-              <h2 className="mt-6 font-display text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
-                BATO Foundation
-                <span className="mt-2 block text-white/55">
-                  through the years.
-                </span>
-              </h2>
+          <h2 className="mt-5 font-display text-3xl font-semibold leading-[1.1] tracking-tight sm:mt-6 sm:text-4xl lg:text-5xl">
+            BATO Foundation
+            <span className="mt-2 block text-primary/50">
+              through the years.
+            </span>
+          </h2>
+        </motion.header>
 
-              <p className="mt-6 max-w-md text-base leading-7 text-white/65 md:text-lg md:leading-8">
-                A record of the moments, people, and progress behind BATO
-                Foundation.
+        {/* Timeline */}
+        <div ref={listWrapRef} className="relative mt-16 lg:mt-24">
+          {loading && <TimelineSkeleton />}
+
+          {!loading && error && (
+            <StatePanel>
+              <p className="text-sm text-primary/70">{error}</p>
+              <button
+                type="button"
+                onClick={() => setAttempt((n) => n + 1)}
+                className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-white transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+              >
+                <RotateCw className="h-4 w-4" aria-hidden="true" />
+                Try again
+              </button>
+            </StatePanel>
+          )}
+
+          {!loading && !error && timelineItems.length === 0 && (
+            <StatePanel>
+              <p className="text-sm text-primary/70">
+                Our journey timeline will be available soon.
               </p>
-            </motion.header>
+            </StatePanel>
+          )}
 
-            {/* Loading state */}
-            {loading && (
-              <div className="mt-10 flex aspect-[4/3] max-h-[420px] items-center justify-center rounded-3xl border border-white/10 bg-white/[0.04]">
-                <p className="text-sm text-white/60">Loading our journey...</p>
-              </div>
-            )}
+          {hasItems && (
+            <>
+              {/* Track */}
+              <div
+                aria-hidden="true"
+                className="absolute bottom-0 left-[15px] top-0 w-px bg-primary/15 lg:left-1/2"
+              />
 
-            {/* Error state */}
-            {!loading && error && (
-              <div className="mt-10 flex aspect-[4/3] max-h-[420px] items-center justify-center rounded-3xl border border-white/10 bg-white/[0.04] p-6 text-center">
-                <p className="text-sm text-white/60">{error}</p>
-              </div>
-            )}
+              {/* Scroll-filled line */}
+              <motion.div
+                aria-hidden="true"
+                className="absolute bottom-0 left-[15px] top-0 w-0.5 origin-top bg-accent lg:left-1/2 lg:-translate-x-1/2"
+                style={{ scaleY: lineScale }}
+              />
 
-            {/* Empty state */}
-            {!loading && !error && timelineItems.length === 0 && (
-              <div className="mt-10 flex aspect-[4/3] max-h-[420px] items-center justify-center rounded-3xl border border-white/10 bg-white/[0.04] p-6 text-center">
-                <p className="text-sm text-white/60">
-                  Our journey timeline will be available soon.
-                </p>
-              </div>
-            )}
-
-            {/* Image stage: desktop only */}
-            {!loading && !error && current && (
-              <div className="relative mt-10 hidden aspect-[4/3] max-h-[420px] w-full overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] shadow-[0_30px_80px_rgba(0,0,0,0.35)] lg:block">
-                <AnimatePresence initial={false}>
-                  <motion.div
-                    key={current.id}
-                    className="absolute inset-0"
-                    initial={reduceMotion ? false : { opacity: 0, scale: 1.1 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{
-                      duration: reduceMotion ? 0 : 0.9,
-                      ease,
-                    }}
-                  >
-                    {current.image ? (
-                      <Image
-                        src={getTimelineImageSrc(current.image)}
-                        alt={current.title}
-                        fill
-                        sizes="(min-width: 1024px) 40vw, 100vw"
-                        className="object-cover"
-                        priority={active === 0}
-                        unoptimized
-                      />
-                    ) : (
-                      <div className="h-full w-full bg-gradient-to-br from-accent/20 via-white/[0.04] to-transparent" />
-                    )}
-                  </motion.div>
-                </AnimatePresence>
-
-                {/* Readability gradient + overlay text */}
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-primary via-primary/30 to-transparent"
-                />
-
-                <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-6">
-                  <div className="min-w-0">
-                    <p className="font-display text-5xl font-semibold leading-none text-accent">
-                      {current.year}
-                    </p>
-
-                    <p className="mt-2 truncate text-sm font-medium text-white/80">
-                      {current.title}
-                    </p>
-                  </div>
-
-                  <p className="shrink-0 text-xs font-semibold tracking-[0.2em] text-white/50">
-                    {String(active + 1).padStart(2, "0")} /{" "}
-                    {String(timelineItems.length).padStart(2, "0")}
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* RIGHT: timeline */}
-          <div className="relative">
-            {!loading && !error && timelineItems.length > 0 && (
-              <>
-                {/* Track */}
-                <div
-                  aria-hidden="true"
-                  className="absolute bottom-8 left-[15px] top-8 w-px bg-white/10 sm:left-[19px]"
-                />
-
-                {/* Scroll-filled line */}
-                <motion.div
-                  aria-hidden="true"
-                  className="absolute bottom-8 left-[15px] top-8 w-px origin-top bg-gradient-to-b from-accent via-accent to-accent/40 shadow-[0_0_12px_rgba(255,190,92,0.6)] sm:left-[19px]"
-                  style={{ scaleY: lineScale }}
-                />
-
-                <ol
-                  ref={listRef}
-                  aria-label="BATO Foundation milestones"
-                  className="space-y-6 sm:space-y-8"
-                >
-                  {timelineItems.map((item, index) => {
-                    const isActive = index === active;
-                    const isPassed = index <= active;
-
-                    return (
-                      <motion.li
-                        key={item.id}
-                        className="relative pl-12 sm:pl-16"
-                        onViewportEnter={() => setActive(index)}
-                        viewport={{ margin: "-45% 0px -45% 0px" }}
-                      >
-                        {/* Marker */}
-                        <span
-                          aria-hidden="true"
-                          className={`absolute left-0 top-7 z-10 grid h-8 w-8 place-items-center rounded-full border bg-primary shadow-[0_0_0_6px_rgba(8,24,20,0.9)] transition-all duration-500 sm:left-1 sm:top-8 sm:h-9 sm:w-9 ${
-                            isPassed ? "border-accent" : "border-white/20"
-                          } ${isActive ? "scale-110" : ""}`}
-                        >
-                          <span
-                            className={`h-2 w-2 rounded-full transition-all duration-500 ${
-                              isPassed
-                                ? "bg-accent shadow-[0_0_14px_rgba(255,190,92,0.9)]"
-                                : "bg-white/25"
-                            }`}
-                          />
-
-                          {isActive && !reduceMotion && (
-                            <span className="absolute inset-0 animate-ping rounded-full border border-accent/50" />
-                          )}
-                        </span>
-
-                        {/* Card */}
-                        <motion.article
-                          initial={reduceMotion ? false : { opacity: 0, y: 40 }}
-                          whileInView={{ opacity: 1, y: 0 }}
-                          viewport={{ once: true, amount: 0.15 }}
-                          transition={{
-                            duration: reduceMotion ? 0 : 0.75,
-                            ease,
-                          }}
-                          className={`group relative overflow-hidden rounded-2xl border bg-white/[0.045] shadow-[0_18px_60px_rgba(0,0,0,0.12)] backdrop-blur-sm transition duration-500 hover:-translate-y-1 hover:border-accent/40 hover:bg-white/[0.075] sm:rounded-3xl ${
-                            isActive
-                              ? "border-accent/40 lg:bg-white/[0.07]"
-                              : "border-white/10"
-                          }`}
-                        >
-                          {/* Image: visible below lg */}
-                          {item.image && (
-                            <div className="relative aspect-[16/10] w-full overflow-hidden lg:hidden">
-                              <Image
-                                src={getTimelineImageSrc(item.image)}
-                                alt={item.title}
-                                fill
-                                sizes="(min-width: 640px) 80vw, 100vw"
-                                className="object-cover transition duration-700 group-hover:scale-105"
-                                unoptimized
-                              />
-
-                              <div
-                                aria-hidden="true"
-                                className="absolute inset-0 bg-gradient-to-t from-primary/80 via-transparent to-transparent"
-                              />
-
-                              <p className="absolute bottom-4 left-5 font-display text-3xl font-semibold leading-none text-accent sm:text-4xl">
-                                {item.year}
-                              </p>
-                            </div>
-                          )}
-
-                          <div className="relative p-5 sm:p-7 md:p-8">
-                            <div
-                              aria-hidden="true"
-                              className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-accent/0 blur-3xl transition duration-500 group-hover:bg-accent/10"
-                            />
-
-                            <div
-                              className={`relative flex items-start justify-between gap-4 ${
-                                item.image ? "lg:flex" : ""
-                              }`}
-                            >
-                              {/* On mobile the year sits on the image */}
-                              <p
-                                className={`font-display text-3xl font-semibold leading-none tracking-tight text-accent sm:text-4xl ${
-                                  item.image ? "hidden lg:block" : ""
-                                }`}
-                              >
-                                {item.year}
-                              </p>
-
-                              <span className="ml-auto rounded-full border border-white/10 px-3 py-1 text-[10px] font-semibold tracking-[0.18em] text-white/40 sm:text-xs">
-                                {String(index + 1).padStart(2, "0")}
-                              </span>
-                            </div>
-
-                            <h3 className="relative mt-4 font-display text-xl font-semibold leading-snug text-white sm:text-2xl lg:mt-5">
-                              {item.title}
-                            </h3>
-
-                            <p className="relative mt-3 max-w-2xl text-sm leading-6 text-white/60 sm:text-base sm:leading-7">
-                              {item.description}
-                            </p>
-
-                            <div
-                              aria-hidden="true"
-                              className="relative mt-6 h-px w-12 bg-accent/70 transition-all duration-300 group-hover:w-20"
-                            />
-                          </div>
-                        </motion.article>
-                      </motion.li>
-                    );
-                  })}
-                </ol>
-              </>
-            )}
-          </div>
+              <ol
+                aria-label="BATO Foundation milestones"
+                className="space-y-20 sm:space-y-24 lg:space-y-36"
+              >
+                {timelineItems.map((item, index) => (
+                  <TimelineEntry
+                    key={item.id}
+                    item={item}
+                    index={index}
+                    isActive={index === active}
+                    isPassed={index <= active}
+                    reduceMotion={reduceMotion}
+                    onEnter={() => setActive(index)}
+                  />
+                ))}
+              </ol>
+            </>
+          )}
         </div>
       </Container>
     </Section>

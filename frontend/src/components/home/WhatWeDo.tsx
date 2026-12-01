@@ -28,16 +28,15 @@ import {
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
 import { Button } from "@/components/ui/Button";
+import { Reveal } from "@/components/ui/Reveal";
 import { SmartImage } from "@/components/ui/SmartImage";
+import { SectionHeading } from "@/components/ui/SectionHeading";
 import { cn } from "@/lib/utils";
 
 /* ------------------------------------------------------------------ */
-/*  Timing — tweak these to taste                                      */
+/*  Timing                                                             */
 /* ------------------------------------------------------------------ */
-const AUTOPLAY_MS = 4500;
-const INTRO_MS = 3200;
-const SLOW = 1.4;
-const FAST = 0.55;
+const AUTOPLAY_MS = 5000;
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const EASE_WIPE: [number, number, number, number] = [0.76, 0, 0.24, 1];
 
@@ -188,6 +187,8 @@ function mapApiToDisplay(list: ApiItem[]): DisplayItem[] {
     }));
 }
 
+const pad = (n: number) => String(n).padStart(2, "0");
+
 /* ------------------------------------------------------------------ */
 /*  Component                                                          */
 /* ------------------------------------------------------------------ */
@@ -205,22 +206,14 @@ export function WhatWeDo() {
     (async () => {
       try {
         const url = `${API_ROOT.replace(/\/+$/, "")}/what-we-do/public`;
-        console.log("[WhatWeDo] Fetching:", url);
-
         const res = await fetch(url, { cache: "no-store" });
-        console.log("[WhatWeDo] Response status:", res.status);
 
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
         const json: { success?: boolean; items?: ApiItem[] } = await res.json();
-        console.log("[WhatWeDo] Data:", json);
 
         if (cancelled) return;
-
-        if (!json.items?.length) {
-          console.warn("[WhatWeDo] API returned no items — using fallback");
-          return;
-        }
+        if (!json.items?.length) return; // keep fallback
 
         const mapped = mapApiToDisplay(json.items);
         if (mapped.length) setItems(mapped);
@@ -234,377 +227,232 @@ export function WhatWeDo() {
     };
   }, []);
 
-  /* ------------------ Animation state ------------------ */
+  /* ------------------ Interaction state ------------------ */
   const [active, setActive] = useState(0);
-  const [auto, setAuto] = useState(true);
-  const [hover, setHover] = useState(false);
-  const [started, setStarted] = useState(false);
-  const [ready, setReady] = useState(false);
+  const [hover, setHover] = useState(false); // real mouse hover only
+  const [focused, setFocused] = useState(false); // keyboard focus only
+  const [pageHidden, setPageHidden] = useState(false);
 
   useEffect(() => {
-    if (inView && !started) setStarted(true);
-  }, [inView, started]);
-
-  useEffect(() => {
-    if (!started) return;
-    const t = setTimeout(() => setReady(true), reduce ? 0 : INTRO_MS);
-    return () => clearTimeout(t);
-  }, [started, reduce]);
+    const onVisibility = () => setPageHidden(document.hidden);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
 
   useEffect(() => {
     if (active >= items.length) setActive(0);
   }, [items.length, active]);
 
-  const playing = auto && ready && inView && !hover && !reduce;
-  const idle = auto && !ready;
   const current = items[active] ?? items[0];
-  const speed = ready ? FAST : SLOW;
 
-  const choose = (i: number) => {
-    setActive(i);
-    setAuto(false);
-  };
+  // Keeps running after a click: the timer simply restarts on the new item.
+  const autoOn = !reduce && items.length > 1;
+  const paused = hover || focused || pageHidden || !inView;
+
+  const choose = (i: number) => setActive(i);
+
+  const goNext = () => setActive((a) => (a + 1) % items.length);
 
   /* ------------------ Motion variants ------------------ */
   const capParent = {
     hidden: {},
-    show: {
-      transition: {
-        staggerChildren: ready ? 0.07 : 0.2,
-        delayChildren: ready ? 0.3 : 1.1,
-      },
-    },
-    exit: { opacity: 0, y: -10, transition: { duration: 0.14 } },
+    show: { transition: { staggerChildren: 0.07, delayChildren: 0.15 } },
+    exit: { opacity: 0, y: -8, transition: { duration: 0.15 } },
   };
   const capChild = {
-    hidden: reduce ? { opacity: 0 } : { opacity: 0, y: 28 },
+    hidden: reduce ? { opacity: 0 } : { opacity: 0, y: 16 },
     show: {
       opacity: 1,
       y: 0,
-      transition: { duration: ready ? 0.45 : 1.1, ease: EASE_OUT },
+      transition: { duration: 0.5, ease: EASE_OUT },
     },
-  };
-  const titleV = {
-    hidden: reduce ? { opacity: 0 } : { y: "110%" },
-    show: {
-      y: "0%",
-      opacity: 1,
-      transition: { duration: ready ? 0.5 : 1.1, ease: EASE_OUT },
-    },
-  };
-  const iconV = {
-    hidden: reduce ? { opacity: 0 } : { opacity: 0, scale: 0.2, rotate: -120 },
-    show: {
-      opacity: 1,
-      scale: 1,
-      rotate: 0,
-      transition: { type: "spring" as const, stiffness: 220, damping: 16 },
-    },
-  };
-  const headParent = {
-    hidden: {},
-    show: { transition: { staggerChildren: 0.28 } },
-  };
-  const headChild = {
-    hidden: reduce ? { opacity: 0 } : { opacity: 0, y: 40 },
-    show: { opacity: 1, y: 0, transition: { duration: 1.2, ease: EASE_OUT } },
   };
 
   if (!current) return null;
 
   return (
-    <Section className="relative overflow-hidden bg-primary text-white">
-      {/* atmosphere */}
-      <div className="pointer-events-none absolute -left-32 top-10 h-[420px] w-[420px] rounded-full bg-accent/10 blur-[120px]" />
-      <div className="pointer-events-none absolute -right-32 bottom-0 h-[460px] w-[460px] rounded-full bg-primary-light/60 blur-[120px]" />
-      <div
-        className="pointer-events-none absolute inset-0 opacity-[0.05]"
-        style={{
-          backgroundImage: "radial-gradient(#fff 1px, transparent 1px)",
-          backgroundSize: "28px 28px",
-        }}
-      />
+    // Tint background. If you change #F3F6FC, also change ring-[#F3F6FC]
+    // on the moving yellow dot below.
+    <Section className="bg-[#F3F6FC]">
+      {/* Progress line animation (runs on the active row) */}
+      <style>{`
+        @keyframes bato-wwd-progress {
+          from { transform: scaleX(0); }
+          to   { transform: scaleX(1); }
+        }
+        .bato-wwd-progress {
+          animation: bato-wwd-progress ${AUTOPLAY_MS}ms linear forwards;
+        }
+      `}</style>
 
-      <Container className="relative">
-        {/* Heading */}
-        <motion.div
-          className="flex flex-wrap items-end justify-between gap-8"
-          variants={headParent}
-          initial="hidden"
-          whileInView="show"
-          viewport={{ once: true, margin: "-80px" }}
-        >
-          <div className="max-w-2xl">
-            <motion.span
-              variants={headChild}
-              className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.2em] text-accent"
-            >
-              <motion.span
-                aria-hidden="true"
-                className="h-px w-8 origin-left bg-accent"
-                variants={{
-                  hidden: { scaleX: 0 },
-                  show: {
-                    scaleX: 1,
-                    transition: { duration: 1.4, ease: EASE_OUT },
-                  },
-                }}
-              />
-              What Do We Do?
-            </motion.span>
-
-            <div className="mt-5 overflow-hidden pb-2">
-              <motion.h2
-                variants={{
-                  hidden: reduce ? { opacity: 0 } : { y: "110%" },
-                  show: {
-                    y: "0%",
-                    opacity: 1,
-                    transition: { duration: 1.4, ease: EASE_OUT },
-                  },
-                }}
-                className="font-display text-3xl font-semibold leading-tight md:text-4xl lg:text-[2.6rem]"
-              >
-                Turning access into ability.
-              </motion.h2>
-            </div>
-
-            <motion.p
-              variants={headChild}
-              className="mt-2 max-w-xl text-white/60"
-            >
-              We work across education, technology and community — meeting
-              people where they are and building skills that stay.
-            </motion.p>
-          </div>
-
-          <motion.div variants={headChild}>
-            <Button href="/programs" variant="dark">
+      <Container>
+        <SectionHeading
+          eyebrow="What We Do"
+          title="Turning access into ability."
+          description="We work across education, technology and community, meeting people where they are and building skills that stay."
+          action={
+            <Button href="/programs" variant="outline">
               All Programs <ArrowRight className="h-4 w-4" />
             </Button>
-          </motion.div>
-        </motion.div>
+          }
+        />
 
-        {/* Interactive road */}
+        {/* Interactive area */}
         <div
           ref={ref}
-          className="mt-14 grid gap-10 lg:mt-16 lg:grid-cols-[1fr_1.1fr] lg:gap-16"
-          onMouseEnter={() => setHover(true)}
-          onMouseLeave={() => setHover(false)}
+          className="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-16"
+          onPointerEnter={(e) => {
+            if (e.pointerType === "mouse") setHover(true);
+          }}
+          onPointerLeave={() => setHover(false)}
         >
-          {/* Preview card */}
-          <div className="lg:order-2">
+          {/* Preview card (top on mobile, right on desktop) */}
+          <Reveal className="lg:order-2">
             <div className="lg:sticky lg:top-28">
-              <motion.div
-                className="relative h-[440px] overflow-hidden rounded-3xl border border-white/10 bg-primary-dark shadow-2xl sm:h-[500px] lg:h-[580px]"
-                initial={
-                  reduce
-                    ? { opacity: 0 }
-                    : {
-                        opacity: 0,
-                        y: 70,
-                        clipPath: "inset(14% 8% 14% 8% round 40px)",
-                      }
-                }
-                animate={
-                  started
-                    ? reduce
-                      ? { opacity: 1 }
-                      : {
-                          opacity: 1,
-                          y: 0,
-                          clipPath: "inset(0% 0% 0% 0% round 24px)",
-                        }
-                    : undefined
-                }
-                transition={{ duration: 1.7, ease: EASE_OUT, delay: 0.25 }}
-              >
-                {started && (
-                  <>
-                    <AnimatePresence initial={false} mode="sync">
-                      <motion.div
-                        key={active}
-                        className="absolute inset-0"
-                        initial={
-                          reduce
-                            ? { opacity: 0 }
-                            : { clipPath: "inset(0 100% 0 0)" }
-                        }
-                        animate={
-                          reduce
-                            ? { opacity: 1 }
-                            : { clipPath: "inset(0 0% 0 0)" }
-                        }
-                        exit={{
-                          opacity: 0,
-                          transition: { duration: 0.3, delay: speed * 0.9 },
-                        }}
-                        transition={{
-                          duration: ready ? speed : 1.8,
-                          delay: ready ? 0 : 0.5,
-                          ease: EASE_WIPE,
-                        }}
-                      >
-                        <motion.div
-                          className="absolute inset-0"
-                          initial={reduce ? false : { scale: 1.35, x: "-7%" }}
-                          animate={{ scale: 1, x: "0%" }}
-                          transition={{
-                            duration: ready ? 1 : 2.6,
-                            delay: ready ? 0 : 0.5,
-                            ease: EASE_OUT,
-                          }}
-                        >
-                          <SmartImage
-                            src={current.image}
-                            alt={current.title}
-                            fill
-                            sizes="(max-width: 1024px) 100vw, 50vw"
-                            className="object-cover"
-                            priority
-                          />
-                        </motion.div>
-                      </motion.div>
-                    </AnimatePresence>
-
-                    {!reduce && (
-                      <motion.div
-                        key={`scan-${active}`}
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-y-0 z-20 w-[3px] bg-accent shadow-[0_0_28px_6px_rgba(227,167,68,0.65)]"
-                        initial={{ left: "0%", opacity: 1 }}
-                        animate={{ left: "100%", opacity: [1, 1, 0] }}
-                        transition={{
-                          duration: ready ? speed : 1.8,
-                          delay: ready ? 0 : 0.5,
-                          ease: EASE_WIPE,
-                          opacity: { times: [0, 0.85, 1] },
-                        }}
+              <div className="relative h-[460px] overflow-hidden rounded-2xl border border-primary/10 bg-white shadow-xl sm:h-[520px] lg:h-[580px]">
+                {/* Images (wipe + settle) */}
+                <AnimatePresence initial={false} mode="sync">
+                  <motion.div
+                    key={active}
+                    className="absolute inset-0"
+                    initial={
+                      reduce
+                        ? { opacity: 0 }
+                        : { clipPath: "inset(0 100% 0 0)" }
+                    }
+                    animate={
+                      reduce ? { opacity: 1 } : { clipPath: "inset(0 0% 0 0)" }
+                    }
+                    exit={{
+                      opacity: 0,
+                      transition: { duration: 0.3, delay: 0.7 },
+                    }}
+                    transition={{ duration: 0.8, ease: EASE_WIPE }}
+                  >
+                    <motion.div
+                      className="absolute inset-0"
+                      initial={reduce ? false : { scale: 1.2 }}
+                      animate={{ scale: 1 }}
+                      transition={{ duration: 1.4, ease: EASE_OUT }}
+                    >
+                      <SmartImage
+                        src={current.image}
+                        alt={current.title}
+                        fill
+                        sizes="(max-width: 1024px) 100vw, 50vw"
+                        className="object-cover"
                       />
-                    )}
+                    </motion.div>
+                  </motion.div>
+                </AnimatePresence>
 
-                    <div className="absolute inset-0 bg-gradient-to-t from-primary-dark via-primary-dark/55 to-transparent" />
+                {/* Soft top shade so the counter stays readable */}
+                <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-28 bg-gradient-to-b from-black/30 to-transparent" />
 
-                    <AnimatePresence mode="wait" initial={false}>
-                      <motion.span
-                        key={`n-${active}`}
-                        initial={{ opacity: 0, y: -50 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{
-                          opacity: 0,
-                          y: 30,
-                          transition: { duration: 0.12 },
-                        }}
-                        transition={{
-                          duration: ready ? 0.45 : 1.2,
-                          delay: ready ? 0.1 : 1,
-                          ease: EASE_OUT,
-                        }}
-                        className="absolute right-6 top-4 z-10 font-display text-8xl font-bold text-white/15 sm:text-9xl"
+                {/* Counter pill */}
+                <span className="absolute left-4 top-4 z-20 rounded-full bg-white/95 px-3.5 py-1.5 font-display text-xs font-bold tabular-nums text-primary shadow-md sm:left-6 sm:top-6">
+                  {pad(active + 1)}{" "}
+                  <span className="text-primary/40">/ {pad(items.length)}</span>
+                </span>
+
+                {/* Floating info card: website blue, yellow top edge */}
+                <div className="absolute inset-x-4 bottom-4 z-20 sm:inset-x-6 sm:bottom-6">
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                      key={`c-${active}`}
+                      variants={capParent}
+                      initial="hidden"
+                      animate="show"
+                      exit="exit"
+                      className="rounded-xl border-t-4 border-accent bg-primary p-5 text-white shadow-2xl shadow-primary-dark/40 sm:p-6"
+                    >
+                      <motion.div
+                        variants={capChild}
+                        className="flex items-center gap-3"
                       >
-                        {String(active + 1).padStart(2, "0")}
-                      </motion.span>
-                    </AnimatePresence>
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
+                          <current.icon className="h-5 w-5" />
+                        </span>
+                        <h3 className="font-display text-xl font-semibold leading-snug text-white sm:text-2xl">
+                          {current.title}
+                        </h3>
+                      </motion.div>
 
-                    <div className="absolute inset-x-0 bottom-0 z-10 p-6 sm:p-9">
-                      <AnimatePresence mode="wait" initial={false}>
-                        <motion.div
-                          key={`c-${active}`}
-                          variants={capParent}
-                          initial="hidden"
-                          animate="show"
-                          exit="exit"
+                      <motion.p
+                        variants={capChild}
+                        className="mt-3 line-clamp-3 text-sm leading-relaxed text-white/75 sm:text-[0.95rem]"
+                      >
+                        {current.desc}
+                      </motion.p>
+
+                      {current.points.length > 0 && (
+                        <ul className="mt-4 flex flex-wrap gap-2">
+                          {current.points.slice(0, 3).map((p) => (
+                            <motion.li
+                              key={p}
+                              variants={capChild}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-white/90"
+                            >
+                              <Check
+                                className="h-3.5 w-3.5 shrink-0 text-accent"
+                                strokeWidth={3}
+                              />
+                              {p}
+                            </motion.li>
+                          ))}
+                        </ul>
+                      )}
+
+                      <motion.div variants={capChild}>
+                        <Link
+                          href="/programs"
+                          className="group mt-5 inline-flex items-center gap-1.5 border-b border-accent pb-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-accent transition-colors hover:border-white hover:text-white"
                         >
-                          <motion.span
-                            variants={iconV}
-                            className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent text-primary"
-                          >
-                            <current.icon className="h-6 w-6" />
-                          </motion.span>
-
-                          <div className="mt-4 overflow-hidden pb-1">
-                            <motion.h3
-                              variants={titleV}
-                              className="font-display text-2xl font-semibold sm:text-3xl"
-                            >
-                              {current.title}
-                            </motion.h3>
-                          </div>
-
-                          <motion.p
-                            variants={capChild}
-                            className="mt-2 max-w-md text-sm leading-relaxed text-white/75 sm:text-base"
-                          >
-                            {current.desc}
-                          </motion.p>
-
-                          <ul className="mt-5 flex flex-wrap gap-2">
-                            {current.points.map((p) => (
-                              <motion.li
-                                key={p}
-                                variants={capChild}
-                                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs text-white/85 backdrop-blur"
-                              >
-                                <Check
-                                  className="h-3.5 w-3.5 text-accent"
-                                  strokeWidth={3}
-                                />
-                                {p}
-                              </motion.li>
-                            ))}
-                          </ul>
-
-                          <motion.div variants={capChild}>
-                            <Link
-                              href="/programs"
-                              className="group mt-6 inline-flex items-center gap-2 text-sm font-semibold text-accent"
-                            >
-                              See related programs
-                              <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                            </Link>
-                          </motion.div>
-                        </motion.div>
-                      </AnimatePresence>
-                    </div>
-                  </>
-                )}
-              </motion.div>
+                          See related programs
+                          <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                        </Link>
+                      </motion.div>
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
+              </div>
             </div>
-          </div>
+          </Reveal>
 
-          {/* The road */}
-          <div className="lg:order-1 lg:py-4">
+          {/* The list ("road") */}
+          <div className="lg:order-1">
             <ol
               className="relative ml-3"
               role="tablist"
               aria-label="What we do"
             >
-              <motion.div
+              {/* Dashed vertical line */}
+              <div
                 aria-hidden="true"
-                className="absolute inset-y-0 left-0 w-px origin-top"
+                className="absolute inset-y-0 left-0 w-px"
                 style={{
                   backgroundImage:
-                    "repeating-linear-gradient(to bottom, rgba(255,255,255,0.28) 0 6px, transparent 6px 12px)",
+                    "repeating-linear-gradient(to bottom, rgba(26,39,71,0.25) 0 6px, transparent 6px 12px)",
                 }}
-                initial={{ scaleY: 0 }}
-                animate={started ? { scaleY: 1 } : undefined}
-                transition={{ duration: 2.2, ease: EASE_OUT }}
               />
 
               {items.map((it, i) => {
                 const isActive = i === active;
+
                 return (
                   <motion.li
                     key={it.title + i}
                     className="relative"
-                    initial={reduce ? { opacity: 0 } : { opacity: 0, x: -50 }}
-                    animate={started ? { opacity: 1, x: 0 } : undefined}
+                    initial={reduce ? { opacity: 0 } : { opacity: 0, x: -30 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true, margin: "-60px" }}
                     transition={{
-                      duration: 1.1,
-                      delay: 0.6 + i * 0.16,
+                      duration: 0.7,
+                      delay: i * 0.08,
                       ease: EASE_OUT,
                     }}
                   >
+                    {/* Moving yellow dot on the line */}
                     {isActive && (
                       <motion.span
                         layoutId="road-dot"
@@ -613,17 +461,24 @@ export function WhatWeDo() {
                           stiffness: 420,
                           damping: 28,
                         }}
-                        className="absolute -left-[8px] top-1/2 z-10 h-[17px] w-[17px] -translate-y-1/2 rounded-full bg-accent ring-4 ring-primary"
+                        className="absolute -left-[8px] top-1/2 z-10 h-[17px] w-[17px] -translate-y-1/2 rounded-full bg-accent ring-4 ring-[#F3F6FC]"
                       />
                     )}
+
                     <button
+                      type="button"
                       role="tab"
                       aria-selected={isActive}
                       onClick={() => choose(i)}
-                      onFocus={() => setHover(true)}
-                      onBlur={() => setHover(false)}
+                      onFocus={(e) => {
+                        // Only keyboard focus pauses. A mouse click must not.
+                        if (e.currentTarget.matches(":focus-visible")) {
+                          setFocused(true);
+                        }
+                      }}
+                      onBlur={() => setFocused(false)}
                       className={cn(
-                        "group relative flex w-full items-center gap-5 py-5 pl-8 pr-2 text-left transition-all duration-300 sm:py-6",
+                        "group relative flex w-full items-center gap-4 py-4 pl-8 pr-2 text-left transition-transform duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-dark sm:gap-5 sm:py-5",
                         isActive ? "translate-x-1" : "hover:translate-x-1",
                       )}
                     >
@@ -631,63 +486,64 @@ export function WhatWeDo() {
                         className={cn(
                           "font-display text-sm font-semibold tabular-nums transition-colors",
                           isActive
-                            ? "text-accent"
-                            : "text-white/30 group-hover:text-white/60",
+                            ? "text-accent-dark"
+                            : "text-primary/30 group-hover:text-primary/60",
                         )}
                       >
-                        {String(i + 1).padStart(2, "0")}
+                        {pad(i + 1)}
                       </span>
+
                       <span
                         className={cn(
-                          "flex-1 font-display text-2xl font-semibold transition-colors duration-300 sm:text-3xl",
+                          "flex-1 font-display text-xl font-semibold transition-colors duration-300 sm:text-2xl lg:text-[1.65rem]",
                           isActive
-                            ? "text-white"
-                            : "text-white/40 group-hover:text-white/75",
+                            ? "text-primary"
+                            : "text-primary/45 group-hover:text-primary/80",
                         )}
                       >
                         {it.title}
                       </span>
-                      <it.icon
+
+                      <span
                         className={cn(
-                          "h-6 w-6 shrink-0 transition-all duration-300",
+                          "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-all duration-300 sm:h-11 sm:w-11",
                           isActive
-                            ? "text-accent"
-                            : "text-white/20 group-hover:text-white/50",
+                            ? "border-accent bg-accent text-primary"
+                            : "border-primary/10 bg-white text-primary/40 group-hover:border-accent group-hover:text-primary",
                         )}
-                      />
+                      >
+                        <it.icon className="h-5 w-5" />
+                      </span>
                     </button>
 
-                    <div className="ml-8 h-px bg-white/10">
-                      {isActive && (
-                        <motion.div
-                          key={`${active}-${playing}-${idle}`}
-                          className="h-px origin-left bg-accent"
-                          initial={{ scaleX: playing || idle ? 0 : 1 }}
-                          animate={{ scaleX: idle ? 0 : 1 }}
-                          transition={{
-                            duration: playing ? AUTOPLAY_MS / 1000 : 0.3,
-                            ease: "linear",
-                          }}
-                          onAnimationComplete={() => {
-                            if (playing)
-                              setActive((a) => (a + 1) % items.length);
-                          }}
-                        />
-                      )}
+                    {/* Divider + progress line */}
+                    <div className="ml-8 h-px bg-primary/10">
+                      {isActive &&
+                        (autoOn ? (
+                          <span
+                            key={`p-${active}`}
+                            aria-hidden="true"
+                            onAnimationEnd={goNext}
+                            style={{
+                              animationPlayState: paused ? "paused" : "running",
+                            }}
+                            className="bato-wwd-progress block h-px origin-left bg-accent-dark"
+                          />
+                        ) : (
+                          <span
+                            aria-hidden="true"
+                            className="block h-px bg-accent-dark"
+                          />
+                        ))}
                     </div>
                   </motion.li>
                 );
               })}
             </ol>
 
-            <motion.p
-              className="mt-8 pl-11 text-sm text-white/40"
-              initial={{ opacity: 0 }}
-              animate={started ? { opacity: 1 } : undefined}
-              transition={{ duration: 1.2, delay: 2 }}
-            >
-              Tap any area to explore — or watch the road move on its own.
-            </motion.p>
+            <p className="mt-8 pl-11 text-sm text-primary/50">
+              Pick any area, or let the list move on its own.
+            </p>
           </div>
         </div>
       </Container>

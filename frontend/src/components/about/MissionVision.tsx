@@ -261,10 +261,10 @@ function CoreValues() {
     <section
       ref={sectionRef}
       aria-label="Core values"
-      className="relative bg-primary text-white"
-      style={{ height: `${(n + 1) * 100}svh` }}
+      // Shorter scroll distance on phones, full length from tablets up.
+      className="relative h-[350svh] bg-primary text-white md:h-[500svh]"
     >
-      <div className="sticky top-0 flex h-svh items-center overflow-hidden">
+      <div className="sticky top-0 flex h-svh items-center overflow-hidden py-6">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-40 -top-48 h-[34rem] w-[34rem] rounded-full bg-accent/10 blur-3xl"
@@ -274,7 +274,7 @@ function CoreValues() {
           <div className="grid items-center gap-8 sm:gap-12 lg:grid-cols-2 lg:gap-24">
             {/* Shape with icon */}
             <div className="flex justify-center">
-              <div className="relative h-32 w-32 sm:h-56 sm:w-56 lg:h-[26rem] lg:w-[26rem]">
+              <div className="relative h-28 w-28 sm:h-56 sm:w-56 lg:h-[26rem] lg:w-[26rem]">
                 <motion.div
                   aria-hidden="true"
                   className="absolute -inset-3 border border-accent/40 sm:-inset-6 lg:-inset-7"
@@ -303,7 +303,7 @@ function CoreValues() {
                     >
                       <Icon
                         strokeWidth={1.5}
-                        className="h-12 w-12 sm:h-20 sm:w-20 lg:h-32 lg:w-32"
+                        className="h-10 w-10 sm:h-20 sm:w-20 lg:h-32 lg:w-32"
                       />
                     </motion.span>
                   </motion.span>
@@ -319,7 +319,7 @@ function CoreValues() {
               </h2>
 
               {/* Fixed height, so nothing below it jumps when the text changes */}
-              <div className="mt-6 min-h-[13rem] sm:min-h-[15rem] lg:min-h-[19rem]">
+              <div className="mt-5 min-h-[12rem] sm:mt-6 sm:min-h-[15rem] lg:min-h-[19rem]">
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={active}
@@ -331,10 +331,10 @@ function CoreValues() {
                     <p className="font-display text-sm font-semibold tracking-[0.2em] text-accent">
                       {v.number} / 0{n}
                     </p>
-                    <h3 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:mt-4 lg:text-5xl">
+                    <h3 className="mt-3 font-display text-2xl font-semibold leading-tight tracking-tight sm:text-4xl lg:mt-4 lg:text-5xl">
                       {v.title}
                     </h3>
-                    <p className="mx-auto mt-4 max-w-md text-base leading-7 text-white/65 lg:mx-0 lg:mt-5 lg:text-lg lg:leading-8">
+                    <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-white/65 sm:mt-4 sm:text-base sm:leading-7 lg:mx-0 lg:mt-5 lg:text-lg lg:leading-8">
                       {v.text}
                     </p>
                   </motion.div>
@@ -343,7 +343,7 @@ function CoreValues() {
 
               {/* Progress */}
               <div
-                className="mx-auto mt-6 flex max-w-xs gap-2 lg:mx-0 lg:mt-8"
+                className="mx-auto mt-5 flex max-w-xs gap-2 lg:mx-0 lg:mt-8"
                 aria-hidden="true"
               >
                 {values.map((item, i) => (
