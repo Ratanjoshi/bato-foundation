@@ -4,7 +4,6 @@ import {
   Mail,
   Phone,
   MapPin,
-  Heart,
   Facebook,
   Instagram,
   Linkedin,
@@ -37,17 +36,15 @@ export function Footer() {
       role="contentinfo"
     >
       {/* Top accent line */}
-      <div className="h-1 bg-gradient-to-r from-transparent via-[#E3A744] to-transparent opacity-70" />
+      <div className="h-1 bg-gradient-to-r from-transparent via-[#ec8a2c] to-transparent opacity-70" />
 
-      {/* Removed excess bottom gap with pb-0 */}
       <Container className="pt-16 pb-0 lg:pt-20">
         <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-12 lg:gap-8">
           {/* Brand */}
           <div className="lg:col-span-4 lg:pr-8">
-            {/* Added white background container with padding and rounded corners */}
             <Link
               href="/"
-              className="inline-block bg-white p-3 rounded-xl transition-transform hover:scale-105"
+              className="inline-block rounded-xl bg-white p-3 transition-transform hover:scale-105"
             >
               <Image
                 src="/brand/logo.png"
@@ -58,11 +55,13 @@ export function Footer() {
                 priority
               />
             </Link>
+
             <p className="mt-6 text-sm leading-relaxed text-white/70">
               Building Access to Technology and Opportunities — bringing coding,
               robotics, AI and STEM education to underserved communities across
               Nepal.
             </p>
+
             <p className="mt-4 text-xs font-medium text-white/40">
               Non-profit-distributing company under Companies Act 2063
             </p>
@@ -70,15 +69,16 @@ export function Footer() {
 
           {/* Quick Links */}
           <div className="lg:col-span-2">
-            <h3 className="mb-6 text-sm font-semibold uppercase tracking-wider text-[#E3A744]">
+            <h3 className="mb-6 text-sm font-semibold uppercase tracking-wider text-[#ec8a2c]">
               Quick Links
             </h3>
+
             <ul className="space-y-4">
               {navItems.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="text-sm text-white/70 transition-colors hover:text-[#E3A744]"
+                    className="text-sm text-white/70 transition-colors hover:text-[#ec8a2c]"
                   >
                     {item.label}
                   </Link>
@@ -89,15 +89,16 @@ export function Footer() {
 
           {/* Programs */}
           <div className="lg:col-span-3">
-            <h3 className="mb-6 text-sm font-semibold uppercase tracking-wider text-[#E3A744]">
+            <h3 className="mb-6 text-sm font-semibold uppercase tracking-wider text-[#ec8a2c]">
               Programs
             </h3>
+
             <ul className="space-y-4">
               {programs.slice(0, 5).map((p) => (
                 <li key={p.id}>
                   <Link
                     href={`/programs/${p.slug}`}
-                    className="text-sm text-white/70 transition-colors hover:text-[#E3A744]"
+                    className="text-sm text-white/70 transition-colors hover:text-[#ec8a2c]"
                   >
                     {p.title}
                   </Link>
@@ -108,42 +109,45 @@ export function Footer() {
 
           {/* Contact */}
           <div className="lg:col-span-3">
-            <h3 className="mb-6 text-sm font-semibold uppercase tracking-wider text-[#E3A744]">
+            <h3 className="mb-6 text-sm font-semibold uppercase tracking-wider text-[#ec8a2c]">
               Contact
             </h3>
+
             <ul className="space-y-4 text-sm text-white/70">
               <li className="flex items-start gap-3">
-                <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#E3A744]" />
+                <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#ec8a2c]" />
                 <span className="leading-relaxed">{contactInfo.location}</span>
               </li>
+
               <li className="flex items-center gap-3">
-                <Mail className="h-5 w-5 shrink-0 text-[#E3A744]" />
+                <Mail className="h-5 w-5 shrink-0 text-[#ec8a2c]" />
                 <a
                   href={`mailto:${contactInfo.email}`}
-                  className="transition-colors hover:text-[#E3A744]"
+                  className="transition-colors hover:text-[#ec8a2c]"
                 >
                   {contactInfo.email}
                 </a>
               </li>
+
               <li className="flex items-center gap-3">
-                <Phone className="h-5 w-5 shrink-0 text-[#E3A744]" />
+                <Phone className="h-5 w-5 shrink-0 text-[#ec8a2c]" />
                 <a
                   href={`tel:${contactInfo.phone.replace(/[^0-9+]/g, "")}`}
-                  className="transition-colors hover:text-[#E3A744]"
+                  className="transition-colors hover:text-[#ec8a2c]"
                 >
                   {contactInfo.phone}
                 </a>
               </li>
             </ul>
 
-            {/* Social Icons - Semi-rectangle style */}
+            {/* Social Icons */}
             <div className="mt-8 flex flex-wrap gap-3">
               {contactInfo.socials.map((s) => (
                 <a
                   key={s.label}
                   href={s.href}
                   aria-label={s.label}
-                  className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/5 text-white/70 transition-all duration-300 hover:-translate-y-1 hover:bg-[#E3A744] hover:text-[#1A2747]"
+                  className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/5 text-white/70 transition-all duration-300 hover:-translate-y-1 hover:bg-[#ec8a2c] hover:text-[#1A2747]"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -154,23 +158,34 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Bottom bar - Contains standard bottom padding (pb-6) */}
+        {/* Bottom Bar */}
         <div className="mt-16 flex flex-col items-center justify-between gap-4 border-t border-white/10 pb-6 pt-6 text-sm text-white/50 md:flex-row">
-          <p className="flex items-center gap-1.5 text-center md:text-left">
-            © {new Date().getFullYear()} BATO Foundation. Built with
-            <Heart className="h-4 w-4 animate-pulse text-[#E3A744]" /> for
-            Nepal.
+          {/* Copyright and Developer Credit */}
+          <p className="text-center md:text-left">
+            © {new Date().getFullYear()} BATO Foundation. Developed by{" "}
+            <a
+              href="https://technirvana.org.np"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-white/80 transition-colors duration-300 hover:text-[#ec8a2c]"
+            >
+              Tech Nirvana
+            </a>
+            .
           </p>
+
+          {/* Legal Links */}
           <div className="flex gap-6">
             <Link
               href="/privacy-policy"
-              className="transition-colors hover:text-[#E3A744]"
+              className="transition-colors hover:text-[#ec8a2c]"
             >
               Privacy Policy
             </Link>
+
             <Link
               href="/terms-of-use"
-              className="transition-colors hover:text-[#E3A744]"
+              className="transition-colors hover:text-[#ec8a2c]"
             >
               Terms of Use
             </Link>

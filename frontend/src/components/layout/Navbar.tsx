@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, Heart, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { contactInfo, navItems } from "@/data/navigation";
 import { Magnetic } from "@/components/ui/Magnetic";
@@ -12,12 +12,11 @@ import { cn } from "@/lib/utils";
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-// "Donate" is the gold button, so it is not repeated in the link list
-const links = navItems.filter((i) => i.href !== "/donate");
+const links = navItems.filter((i) => i.href !== "/support-us");
 
 export function Navbar() {
   const pathname = usePathname();
-  const [scrolled, setScrolled] = useState(false);
+  const [scrolled, setScrolled] = useState(false); // true = scrolled down
   const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -26,13 +25,17 @@ export function Navbar() {
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
-  // Glass effect after 40px; hide when scrolling down, show when scrolling up
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY;
+
+      // scrolled = user has moved away from the top
       setScrolled(y > 40);
+
+      // hide on fast scroll-down, reveal on scroll-up
       if (y > 400 && y > lastY.current + 6) setHidden(true);
       else if (y < lastY.current - 6 || y <= 400) setHidden(false);
+
       lastY.current = y;
     };
     onScroll();
@@ -40,7 +43,6 @@ export function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Lock page scroll + Esc to close while the mobile menu is open
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
@@ -61,17 +63,19 @@ export function Navbar() {
           hidden && !open ? "-translate-y-[140%]" : "translate-y-0",
         )}
       >
-        {/* Floating pill: visible from the first moment the site opens.
-            Solid navy at the top, soft glass after scrolling. */}
         <div
           className={cn(
-            "mx-auto mt-3 flex max-w-[1080px] items-center justify-between rounded-full border border-white/10 py-2 pl-2 pr-2 shadow-[0_18px_50px_-12px_rgba(10,16,36,0.55)] transition-[background-color,backdrop-filter] duration-500",
-            scrolled
-              ? "bg-primary-dark/80 backdrop-blur-xl"
-              : "bg-primary-dark",
+            // base — always glass
+            "mx-auto mt-3 flex max-w-[1080px] items-center justify-between rounded-full border py-2 pl-2 pr-2",
+            "shadow-[0_18px_50px_-12px_rgba(10,16,36,0.55)] backdrop-blur-xl",
+            "transition-[background-color,border-color] duration-500",
+            // at top → transparent glass
+            !scrolled && "border-white/12 bg-white/8",
+            // scrolled down → solid navy (original brand color)
+            scrolled && "border-white/10 bg-[#1A2747]",
           )}
         >
-          {/* Logo image on a white chip so it stays readable on the dark bar */}
+          {/* Logo */}
           <Link
             href="/"
             aria-label="BATO Foundation home"
@@ -87,7 +91,7 @@ export function Navbar() {
             />
           </Link>
 
-          {/* Desktop links */}
+          {/* Desktop nav links */}
           <nav
             className="hidden items-center lg:flex"
             aria-label="Main navigation"
@@ -104,10 +108,9 @@ export function Navbar() {
                   onBlur={() => setHovered(null)}
                   className={cn(
                     "relative px-5 py-2.5 text-sm font-medium transition-colors duration-300",
-                    active ? "text-accent" : "text-white/75 hover:text-white",
+                    active ? "text-accent" : "text-white/80 hover:text-white",
                   )}
                 >
-                  {/* sliding hover highlight */}
                   {hovered === item.href && (
                     <motion.span
                       layoutId="nav-hover"
@@ -120,7 +123,6 @@ export function Navbar() {
                     />
                   )}
                   <span className="relative">{item.label}</span>
-                  {/* gold dot = current page */}
                   {active && (
                     <motion.span
                       layoutId="nav-active"
@@ -139,25 +141,24 @@ export function Navbar() {
 
           {/* Right side */}
           <div className="flex items-center gap-2">
+            {/* Desktop Support Us — no icons */}
             <div className="hidden lg:block">
               <Magnetic strength={0.12}>
                 <Link
-                  href="/donate"
-                  className="group relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-primary-dark transition-shadow duration-300 hover:shadow-[0_0_28px_rgba(227,167,68,0.55)]"
+                  href="/support-us"
+                  className="group relative inline-flex items-center overflow-hidden rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-primary-dark transition-shadow duration-300 hover:shadow-[0_0_28px_rgba(227,167,68,0.55)]"
                 >
-                  {/* shine sweep */}
+                  {/* shine sweep on hover */}
                   <span
                     aria-hidden="true"
                     className="absolute inset-y-0 -left-full w-1/2 -skew-x-12 bg-white/45 transition-transform duration-700 group-hover:translate-x-[320%]"
                   />
-                  <Heart className="relative h-4 w-4 fill-primary-dark/90 transition-transform duration-300 group-hover:scale-125" />
-                  <span className="relative">Donate</span>
-                  <ArrowRight className="relative h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                  <span className="relative">Support Us</span>
                 </Link>
               </Magnetic>
             </div>
 
-            {/* Mobile toggle */}
+            {/* Mobile hamburger */}
             <button
               onClick={() => setOpen((v) => !v)}
               aria-label={open ? "Close navigation" : "Open navigation"}
@@ -184,7 +185,7 @@ export function Navbar() {
         </div>
       </header>
 
-      {/* Mobile menu — a sibling of <header> so it is never clipped by its blur/transform */}
+      {/* Mobile menu */}
       <AnimatePresence>
         {open && (
           <motion.div
@@ -264,13 +265,12 @@ export function Navbar() {
                 }}
                 className="mt-10"
               >
+                {/* Mobile Support Us — no icons */}
                 <Link
-                  href="/donate"
-                  className="flex w-full items-center justify-center gap-2 rounded-full bg-accent py-4 text-lg font-semibold text-primary-dark"
+                  href="/support-us"
+                  className="flex w-full items-center justify-center rounded-full bg-accent py-4 text-lg font-semibold text-primary-dark"
                 >
-                  <Heart className="h-5 w-5 fill-primary-dark/90" />
-                  Donate Now
-                  <ArrowRight className="h-5 w-5" />
+                  Support Us
                 </Link>
 
                 <p className="mt-8 text-xs font-semibold uppercase tracking-[0.2em] text-accent">
