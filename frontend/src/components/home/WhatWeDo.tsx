@@ -151,8 +151,8 @@ async function fetchWhatWeDo(): Promise<WhatWeDoItem[]> {
 function Eyebrow({ children }: { children: ReactNode }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="h-px w-8 bg-[#ec8a2c]" />
-      <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#ec8a2c]">
+      <span className="h-px w-8 bg-accent" />
+      <span className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
         {children}
       </span>
     </div>
@@ -169,34 +169,34 @@ function Programme({
   return (
     <article
       id={item.id}
-      className="scroll-mt-28 border-t border-[#e7eaee] py-16 sm:py-20 lg:py-24"
+      className="scroll-mt-28 border-t border-border py-12 sm:py-16 lg:py-20"
     >
-      <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-16">
+      <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-16">
         <figure className={`lg:col-span-7 ${reversed ? "lg:order-2" : ""}`}>
-          <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-[#e7eaee]">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-muted">
             <img
               src={item.image}
               alt={item.title}
-              className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out hover:scale-105"
+              className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out hover:scale-[1.03]"
             />
           </div>
         </figure>
 
         <div className={`lg:col-span-5 ${reversed ? "lg:order-1" : ""}`}>
-          <h2 className="text-3xl font-semibold leading-tight tracking-tight text-[#1A2747] sm:text-4xl">
+          <h2 className="text-3xl font-semibold leading-tight tracking-tight text-primary sm:text-4xl">
             {item.title}
           </h2>
-          <p className="mt-5 text-base leading-relaxed text-[#27283c]/75 sm:text-lg">
+          <p className="mt-5 text-base leading-relaxed text-primary/75 sm:text-lg">
             {item.description}
           </p>
           {item.highlights.length > 0 && (
-            <ul className="mt-8 divide-y divide-[#e7eaee] border-y border-[#e7eaee]">
+            <ul className="mt-7 divide-y divide-border border-y border-border">
               {item.highlights.map((point) => (
                 <li
                   key={point}
-                  className="flex items-center gap-3 py-4 text-base font-medium text-[#1A2747] sm:text-lg"
+                  className="flex items-center gap-3 py-3.5 text-base font-medium text-primary sm:text-lg"
                 >
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#ec8a2c]" />
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
                   {point}
                 </li>
               ))}
@@ -350,25 +350,25 @@ export function WhatWeDo() {
   };
 
   return (
-    <main className="min-h-screen bg-[#f8f9fa] text-[#27283c]">
-      <header className="mx-auto max-w-6xl px-5 pb-12 pt-28 sm:px-8 sm:pt-32 lg:px-10">
+    <main className="min-h-screen bg-surface text-primary">
+      <header className="mx-auto max-w-6xl px-5 pb-10 pt-24 sm:px-8 sm:pt-28 lg:px-10">
         <Eyebrow>What we do</Eyebrow>
 
-        <div className="mt-6 grid items-end gap-8 lg:grid-cols-12 lg:gap-12">
-          <h1 className="text-4xl font-semibold leading-[1.05] tracking-tight text-[#1A2747] sm:text-5xl lg:col-span-7 lg:text-6xl">
+        <div className="mt-6 grid items-end gap-6 lg:grid-cols-12 lg:gap-12">
+          <h1 className="text-4xl font-semibold leading-[1.08] tracking-tight text-primary sm:text-5xl lg:col-span-7 lg:text-6xl">
             Four areas of work,
-            <span className="block italic text-[#1A2747]/70">
+            <span className="block italic text-primary/65">
               one local purpose.
             </span>
           </h1>
-          <p className="max-w-md text-base leading-relaxed text-[#27283c]/75 sm:text-lg lg:col-span-5">
+          <p className="max-w-md text-base leading-relaxed text-primary/75 sm:text-lg lg:col-span-5">
             Hands-on technology for underserved schools and communities, and the
             teachers, tools and research that let the work continue locally.
           </p>
         </div>
 
         {/* Mobile / tablet pill navigation */}
-        <nav className="-mx-5 mt-10 flex gap-2 overflow-x-auto px-5 pb-1 sm:-mx-8 sm:px-8 lg:hidden">
+        <nav className="-mx-5 mt-8 flex gap-2 overflow-x-auto px-5 pb-1 sm:-mx-8 sm:px-8 lg:hidden">
           {items.map((item) => (
             <a
               key={item.id}
@@ -376,8 +376,8 @@ export function WhatWeDo() {
               onClick={(e) => scrollToSection(e, item.id)}
               className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors duration-500 motion-reduce:transition-none ${
                 currentActive === item.id
-                  ? "bg-[#ec8a2c] text-[#1A2747]"
-                  : "bg-[#e7eaee] text-[#1A2747] hover:bg-[#ec8a2c]/15"
+                  ? "bg-accent text-primary"
+                  : "bg-muted text-primary hover:bg-accent/20"
               }`}
             >
               {item.title}
@@ -386,12 +386,12 @@ export function WhatWeDo() {
         </nav>
       </header>
 
-      <div className="mx-auto flex max-w-6xl px-5 pb-24 sm:px-8 lg:gap-16 lg:px-10">
+      <div className="mx-auto flex max-w-6xl px-5 pb-16 sm:px-8 lg:gap-16 lg:px-10">
         {/* Desktop sidebar: stretches to full height so the four areas
             are spread evenly with no empty space below them */}
         <aside className="hidden w-80 shrink-0 self-stretch lg:block xl:w-[28rem]">
           <div className="sticky top-32 flex h-[calc(100vh-8rem)] flex-col">
-            <p className="pb-4 text-xs font-semibold uppercase tracking-[0.2em] text-[#27283c]/50">
+            <p className="pb-4 text-xs font-semibold uppercase tracking-[0.2em] text-primary/50">
               Areas
             </p>
 
@@ -399,14 +399,14 @@ export function WhatWeDo() {
               {/* Static track line */}
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-0 left-0 top-0 w-[3px] rounded-full bg-[#e7eaee]"
+                className="pointer-events-none absolute bottom-0 left-0 top-0 w-[3px] rounded-full bg-border"
               />
 
-              {/* Yellow indicator, positioned by the scroll handler above */}
+              {/* Gold indicator, positioned by the scroll handler above */}
               <span
                 ref={indicatorRef}
                 aria-hidden="true"
-                className="pointer-events-none absolute left-0 top-0 w-[3px] rounded-full bg-[#ec8a2c] shadow-[0_0_10px_1px_rgba(236,138,44,0.5)] will-change-transform"
+                className="pointer-events-none absolute left-0 top-0 w-[3px] rounded-full bg-accent will-change-transform"
               />
 
               {items.map((item, index) => {
@@ -419,10 +419,10 @@ export function WhatWeDo() {
                     }}
                     href={`#${item.id}`}
                     onClick={(e) => scrollToSection(e, item.id)}
-                    className={`block py-6 pl-7 text-4xl font-semibold leading-snug transition-colors duration-500 ease-out motion-reduce:transition-none ${
+                    className={`block py-5 pl-7 text-3xl font-semibold leading-snug transition-colors duration-500 ease-out motion-reduce:transition-none xl:text-4xl ${
                       isActive
-                        ? "text-[#1A2747]"
-                        : "text-[#27283c]/55 hover:text-[#1A2747]"
+                        ? "text-primary"
+                        : "text-primary/50 hover:text-primary"
                     }`}
                   >
                     {item.title}

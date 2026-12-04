@@ -100,7 +100,7 @@ export async function ContactPreview() {
             </div>
           </div>
 
-          <StaggerContainer className="space-y-4">
+          <StaggerContainer className="divide-y divide-border border-y border-border">
             {items.map((it) => (
               <StaggerItem key={it.label}>
                 <a
@@ -111,24 +111,22 @@ export async function ContactPreview() {
                         rel: "noopener noreferrer",
                       }
                     : {})}
-                  className="group relative flex items-center gap-4 overflow-hidden rounded-2xl border border-border bg-white p-4 transition-all duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-dark focus-visible:ring-offset-2 focus-visible:ring-offset-muted sm:gap-5 sm:p-5"
+                  className="group flex items-center gap-5 py-6 transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-dark focus-visible:ring-offset-4 focus-visible:ring-offset-muted sm:py-7"
                 >
-                  <span className="absolute inset-y-0 left-0 w-1 origin-top scale-y-0 bg-accent transition-transform duration-300 group-hover:scale-y-100" />
-
-                  <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary text-accent transition-all duration-300 group-hover:bg-accent group-hover:text-primary sm:h-14 sm:w-14">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary text-accent transition-colors duration-300 group-hover:bg-accent group-hover:text-primary sm:h-14 sm:w-14">
                     <it.icon className="h-5 w-5 sm:h-6 sm:w-6" />
                   </span>
 
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold uppercase tracking-wider text-primary/45">
+                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary/50">
                       {it.label}
                     </p>
-                    <p className="mt-0.5 break-words font-medium text-primary sm:text-lg">
+                    <p className="mt-1 break-words font-display text-base font-semibold text-primary sm:text-xl">
                       {it.value}
                     </p>
                   </div>
 
-                  <ArrowUpRight className="h-5 w-5 shrink-0 -translate-x-2 text-accent-dark opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100" />
+                  <ArrowUpRight className="h-5 w-5 shrink-0 text-primary/40 transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary" />
                 </a>
               </StaggerItem>
             ))}

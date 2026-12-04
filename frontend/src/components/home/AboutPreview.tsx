@@ -97,7 +97,7 @@ export function AboutPreview() {
       <Section className="bg-white">
         <Container>
           <div className="grid animate-pulse items-center gap-12 lg:grid-cols-2 lg:gap-16">
-            <div className="h-[420px] rounded-2xl bg-surface sm:h-[480px] lg:h-[520px]" />
+            <div className="h-[420px] rounded-xl bg-surface sm:h-[480px] lg:h-[520px]" />
             <div className="space-y-4">
               <div className="h-4 w-40 rounded bg-surface" />
               <div className="h-10 w-full rounded bg-surface" />
@@ -117,14 +117,14 @@ export function AboutPreview() {
     <Section className="bg-white">
       <Container>
         <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
-          {/* Image with offset yellow frame */}
+          {/* Image with offset gold frame */}
           <Reveal direction="right">
             <div className="relative">
               <span
                 aria-hidden="true"
-                className="absolute -bottom-3 -right-3 hidden h-full w-full rounded-2xl border-2 border-accent lg:block"
+                className="absolute -bottom-3 -right-3 hidden h-full w-full rounded-xl border-2 border-accent lg:block"
               />
-              <div className="relative h-[420px] overflow-hidden rounded-2xl bg-surface sm:h-[480px] lg:h-[520px]">
+              <div className="relative h-[420px] overflow-hidden rounded-xl bg-muted sm:h-[480px] lg:h-[520px]">
                 <ParallaxImage
                   src={resolveImageUrl(data.imageUrl)}
                   alt={data.imageAlt || data.title}
@@ -142,10 +142,10 @@ export function AboutPreview() {
               title={data.title}
             />
 
-            <p className="mt-6 text-base leading-8 text-primary/70">
+            <p className="mt-6 text-base leading-relaxed text-primary/75 sm:text-lg">
               {data.paragraph1}
             </p>
-            <p className="mt-4 text-base leading-8 text-primary/70">
+            <p className="mt-4 text-base leading-relaxed text-primary/75 sm:text-lg">
               {data.paragraph2}
             </p>
 

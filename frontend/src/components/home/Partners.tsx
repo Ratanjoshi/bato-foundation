@@ -89,26 +89,26 @@ function PartnerCard({
   const showImage = Boolean(imageUrl) && !failed;
 
   const rootClass = cn(
-    "group relative flex items-center gap-4 overflow-hidden rounded-2xl border border-border bg-white p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-dark focus-visible:ring-offset-2 focus-visible:ring-offset-surface sm:p-5",
+    "group relative flex items-center gap-4 overflow-hidden rounded-xl border border-border bg-white p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-accent hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-dark focus-visible:ring-offset-2 focus-visible:ring-offset-surface sm:p-5",
     className,
   );
 
   const body = (
     <>
-      {/* Yellow bar that grows in on hover */}
+      {/* Gold bar that grows in on hover */}
       <span
         aria-hidden="true"
         className="absolute inset-y-0 left-0 w-1 origin-top scale-y-0 bg-accent transition-transform duration-300 group-hover:scale-y-100"
       />
 
       {/* Logo tile */}
-      <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-white p-2 transition-colors duration-300 group-hover:border-accent sm:h-[4.5rem] sm:w-[4.5rem]">
+      <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-white p-2 transition-colors duration-300 group-hover:border-accent sm:h-[4.5rem] sm:w-[4.5rem]">
         {showImage ? (
           <img
             src={imageUrl}
             alt={decorative ? "" : `${partner.name} logo`}
             decoding="async"
-            className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-110"
+            className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105"
             onError={() => {
               console.error(
                 `[Partners] Image failed for ${partner.name}:`,
@@ -118,7 +118,7 @@ function PartnerCard({
             }}
           />
         ) : (
-          <span className="flex h-full w-full items-center justify-center rounded-lg bg-accent/30 font-display text-2xl font-bold text-primary transition-colors duration-300 group-hover:bg-accent">
+          <span className="flex h-full w-full items-center justify-center rounded-md bg-accent/25 font-display text-2xl font-bold text-primary transition-colors duration-300 group-hover:bg-accent">
             {partner.name.charAt(0).toUpperCase()}
           </span>
         )}
@@ -130,7 +130,7 @@ function PartnerCard({
           {partner.name}
         </span>
 
-        <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.14em] text-primary/45 transition-colors duration-300 group-hover:text-accent-dark">
+        <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.14em] text-primary/50 transition-colors duration-300 group-hover:text-primary">
           {partner.website ? (
             <>
               Visit website
@@ -378,10 +378,10 @@ export function Partners() {
                   key={index}
                   className={cn(
                     STATIC_WIDTH,
-                    "flex animate-pulse items-center gap-4 rounded-2xl border border-border bg-white p-4 sm:p-5",
+                    "flex animate-pulse items-center gap-4 rounded-xl border border-border bg-white p-4 sm:p-5",
                   )}
                 >
-                  <div className="h-16 w-16 shrink-0 rounded-xl bg-surface sm:h-[4.5rem] sm:w-[4.5rem]" />
+                  <div className="h-16 w-16 shrink-0 rounded-lg bg-surface sm:h-[4.5rem] sm:w-[4.5rem]" />
                   <div className="flex-1 space-y-2">
                     <div className="h-4 w-3/4 rounded bg-surface" />
                     <div className="h-3 w-1/3 rounded bg-surface" />
@@ -430,7 +430,7 @@ export function Partners() {
           <Reveal className="mt-10 flex items-center justify-center gap-4">
             <span className="h-px w-10 bg-border sm:w-16" />
 
-            <p className="font-display text-sm font-medium text-primary/50 sm:text-base">
+            <p className="font-display text-sm font-medium text-primary/60 sm:text-base">
               Together, we make a difference.
             </p>
 

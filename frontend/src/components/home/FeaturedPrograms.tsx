@@ -114,13 +114,13 @@ export function FeaturedPrograms() {
           />
 
           {loading && (
-            <div className="h-[460px] animate-pulse rounded-2xl bg-surface sm:h-[540px] lg:h-[620px]" />
+            <div className="h-[460px] animate-pulse rounded-xl bg-surface sm:h-[540px] lg:h-[620px]" />
           )}
 
           {!loading && programs.length > 0 && (
             <Reveal>
               <div
-                className="relative h-[460px] overflow-hidden rounded-2xl bg-surface sm:h-[540px] lg:h-[620px]"
+                className="relative h-[460px] overflow-hidden rounded-xl bg-surface sm:h-[540px] lg:h-[620px]"
                 onPointerEnter={(e) => {
                   if (e.pointerType === "mouse") setHovered(true);
                 }}
@@ -177,9 +177,9 @@ export function FeaturedPrograms() {
                   );
                 })}
 
-                {/* Gradients for legibility */}
-                <div className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/45 to-transparent" />
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/35 to-transparent sm:hidden" />
+                {/* Soft navy gradients for legibility */}
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-primary/50 to-transparent" />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-primary/60 to-transparent sm:hidden" />
 
                 {/* Pill tabs */}
                 <div
@@ -204,13 +204,13 @@ export function FeaturedPrograms() {
                           aria-selected={isActive}
                           aria-controls={`program-panel-${p.id}`}
                           onClick={() => setActiveIndex(i)}
-                          className={`relative shrink-0 overflow-hidden whitespace-nowrap rounded-full border px-4 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-primary transition-all duration-300 sm:px-5 sm:text-[11px] ${
+                          className={`relative shrink-0 overflow-hidden whitespace-nowrap rounded-full border px-4 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-primary transition-colors duration-300 sm:px-5 sm:text-[11px] ${
                             isActive
-                              ? "scale-105 border-white bg-white shadow-lg"
-                              : "border-white/80 bg-white/90 hover:-translate-y-0.5 hover:bg-white"
+                              ? "border-white bg-white shadow-md"
+                              : "border-white/70 bg-white/85 hover:bg-white"
                           }`}
                         >
-                          {/* Yellow progress fill. When it ends, the next
+                          {/* Gold progress fill. When it ends, the next
                               program shows. It restarts on every change. */}
                           {isActive && programs.length > 1 && (
                             <span
@@ -229,7 +229,7 @@ export function FeaturedPrograms() {
                           {isActive && (
                             <span
                               aria-hidden="true"
-                              className="absolute inset-0 -z-0 bg-accent/30"
+                              className="absolute inset-0 -z-0 bg-accent/25"
                             />
                           )}
 
@@ -249,13 +249,13 @@ export function FeaturedPrograms() {
                       <div
                         key={p.id}
                         aria-hidden={!isActive}
-                        className={`col-start-1 row-start-1 rounded-xl border-t-4 border-accent bg-white p-5 shadow-2xl transition-all duration-700 ease-out sm:p-6 ${
+                        className={`col-start-1 row-start-1 rounded-xl border-t-4 border-accent bg-white p-5 shadow-xl transition-all duration-700 ease-out sm:p-6 ${
                           isActive
                             ? "translate-y-0 opacity-100 delay-200"
                             : "pointer-events-none translate-y-6 opacity-0"
                         }`}
                       >
-                        <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-primary/50">
+                        <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-primary/55">
                           <MapPin className="h-3.5 w-3.5 shrink-0" />
                           <span className="truncate">{p.location}</span>
                         </span>
@@ -264,14 +264,14 @@ export function FeaturedPrograms() {
                           {p.title}
                         </h3>
 
-                        <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-primary/70">
+                        <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-primary/75">
                           {p.description}
                         </p>
 
                         <Link
                           href={`/programs/${p.slug}`}
                           tabIndex={isActive ? 0 : -1}
-                          className="group mt-4 inline-flex items-center gap-1.5 border-b border-primary pb-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-primary transition-colors hover:border-accent-dark hover:text-accent-dark"
+                          className="group mt-4 inline-flex items-center gap-1.5 border-b border-primary pb-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-primary transition-colors hover:border-accent"
                         >
                           Learn about this program
                           <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />

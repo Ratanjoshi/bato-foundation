@@ -1,4 +1,3 @@
-import { Check } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
 import { Reveal } from "@/components/ui/Reveal";
@@ -29,14 +28,14 @@ export function WhyBato() {
     <Section className="bg-primary text-white">
       <Container>
         <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
-          {/* Image with offset yellow frame */}
+          {/* Image with offset gold frame */}
           <Reveal direction="right">
             <div className="relative">
               <span
                 aria-hidden="true"
-                className="absolute -bottom-3 -left-3 hidden h-full w-full rounded-2xl border-2 border-accent lg:block"
+                className="absolute -bottom-3 -left-3 hidden h-full w-full rounded-xl border-2 border-accent lg:block"
               />
-              <div className="relative h-[420px] overflow-hidden rounded-2xl sm:h-[480px] lg:h-[520px]">
+              <div className="relative h-[420px] overflow-hidden rounded-xl sm:h-[480px] lg:h-[520px]">
                 <ParallaxImage
                   src="/images/hero/drone-students.jpg"
                   alt="Students learning to fly a drone with a mentor"
@@ -60,15 +59,15 @@ export function WhyBato() {
               {reasons.map((r, i) => (
                 <li key={r.title}>
                   <Reveal delay={i * 0.08}>
-                    <div className="flex gap-5 py-5">
-                      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-primary">
-                        <Check className="h-5 w-5" strokeWidth={3} />
+                    <div className="flex gap-6 py-6">
+                      <span className="w-8 shrink-0 pt-0.5 font-display text-sm font-bold tabular-nums text-accent">
+                        0{i + 1}
                       </span>
                       <div>
-                        <h3 className="font-display text-lg font-semibold">
+                        <h3 className="font-display text-lg font-semibold text-white">
                           {r.title}
                         </h3>
-                        <p className="mt-1 text-sm leading-relaxed text-white/65">
+                        <p className="mt-1.5 text-sm leading-relaxed text-white/70">
                           {r.desc}
                         </p>
                       </div>
