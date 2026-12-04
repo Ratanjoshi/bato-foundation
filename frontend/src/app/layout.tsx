@@ -66,13 +66,20 @@ export default function RootLayout({
           crossOrigin="anonymous"
         />
 
+        {/* Primary Font: Google Sans Flex */}
+        <link
+          href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,100..1000&display=swap"
+          rel="stylesheet"
+        />
+
+        {/* Secondary Font: Google Sans */}
         <link
           href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap"
           rel="stylesheet"
         />
       </head>
 
-      <body className="relative font-sans antialiased">
+      <body className="relative antialiased">
         <SmoothScroll>
           <div className="grain" aria-hidden="true" />
 

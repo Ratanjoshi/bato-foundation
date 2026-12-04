@@ -10,17 +10,18 @@ import {
   MessageSquare,
   ImageIcon,
   Eye,
-  Sparkles,
+  Check,
   type LucideIcon,
 } from "lucide-react";
 
 import Button from "@/components/Button";
-import PageTitle from "@/components/PageTitle";
 import Input from "@/components/Input";
 import MediaComponent from "@/components/MediaComponent";
 import ImageInputUIComponent from "@/components/ImageInputUIComponent";
+
 import { useSingleImageHandler } from "@/hooks/useImageHandler";
 import { handleError, handleResponse } from "@/utils/responseHandler";
+
 import {
   useCreateAboutPreviewMutation,
   useGetAboutPreviewQuery,
@@ -35,22 +36,36 @@ interface FormValues {
   buttonText: string;
   buttonLink: string;
   imageAlt: string;
-  /** Replaced FileList with a URL string — image now comes from the media library. */
   imageUrl: string;
   floatingTitle: string;
   floatingText: string;
   isPublished: boolean;
 }
 
+const defaultValues: FormValues = {
+  badge: "",
+  title: "",
+  paragraph1: "",
+  paragraph2: "",
+  buttonText: "",
+  buttonLink: "",
+  imageAlt: "",
+  imageUrl: "",
+  floatingTitle: "",
+  floatingText: "",
+  isPublished: true,
+};
+
 const AboutPreviewPage = () => {
-  /* ───── Media library modal state (same pattern as program section) ───── */
   const {
     data: detail,
     isLoading: isLoadingDetail,
     refetch,
   } = useGetAboutPreviewQuery("");
+
   const [updateAboutPreview, { isLoading: isUpdating }] =
     useUpdateAboutPreviewMutation();
+
   const [createAboutPreview, { isLoading: isCreating }] =
     useCreateAboutPreviewMutation();
 
@@ -64,31 +79,21 @@ const AboutPreviewPage = () => {
     watch,
     formState: { errors },
   } = useForm<FormValues>({
-    defaultValues: {
-      badge: "",
-      title: "",
-      paragraph1: "",
-      paragraph2: "",
-      buttonText: "",
-      buttonLink: "",
-      imageAlt: "",
-      imageUrl: "",
-      floatingTitle: "",
-      floatingText: "",
-      isPublished: true,
-    },
+    defaultValues,
   });
 
   const { handleConfirmImage, isImageModelOpen, setIsImageModelOpen } =
     useSingleImageHandler<FormValues>(setValue, getValues, "imageUrl");
+
   const isSaving = isCreating || isUpdating;
-
   const imageUrl = watch("imageUrl");
+  const published = watch("isPublished");
 
-  /* Load existing record */
+  // Load existing data
   useEffect(() => {
     if (detail?.data) {
       const d = detail.data;
+
       reset({
         badge: d.badge ?? "",
         title: d.title ?? "",
@@ -105,13 +110,15 @@ const AboutPreviewPage = () => {
     }
   }, [detail, reset]);
 
-  /* Reset form back to the last loaded state */
+  // Reset to last saved data
   const handleReset = () => {
     if (!detail?.data) {
-      reset();
+      reset(defaultValues);
       return;
     }
+
     const d = detail.data;
+
     reset({
       badge: d.badge ?? "",
       title: d.title ?? "",
@@ -127,11 +134,16 @@ const AboutPreviewPage = () => {
     });
   };
 
+  // Save data
   const onSubmit = async (values: FormValues) => {
     try {
       const body = { ...values };
+
       const res = detail?.data?.id
-        ? await updateAboutPreview({ id: detail.data.id, body }).unwrap()
+        ? await updateAboutPreview({
+            id: detail.data.id,
+            body,
+          }).unwrap()
         : await createAboutPreview(body).unwrap();
 
       handleResponse({ res });
@@ -142,247 +154,203 @@ const AboutPreviewPage = () => {
 
   if (isLoadingDetail) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 py-28">
+      <div className="flex min-h-[400px] flex-col items-center justify-center gap-3">
         <Loader2 className="h-7 w-7 animate-spin text-primaryColor" />
-        <p className="text-sm text-gray-500">Loading section…</p>
+        <p className="text-sm text-gray-500">Loading About Preview...</p>
       </div>
     );
   }
 
-  const published = watch("isPublished");
-
   return (
-    <div className="mx-auto w-full max-w-5xl pb-10">
-      {/* ───────── Page header ───────── */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-xl font-semibold text-gray-900">About Preview</h1>
+    <div className="mx-auto w-full max-w-7xl space-y-6 pb-10">
+      {/* =====================================
+          PAGE HEADER
+      ===================================== */}
+
+      <div className="flex flex-col justify-between gap-4 border-b border-gray-200 pb-5 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-gray-900">
+            About Preview
+          </h1>
+
           <p className="mt-1 text-sm text-gray-500">
-            This section appears on the BATO Foundation home page.
+            Manage the About section displayed on your homepage.
           </p>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 hover:text-gray-900"
-          >
-            <RotateCcw
-              className={`h-4 w-4 ${isLoadingDetail ? "animate-spin" : ""}`}
-            />
-            Reload
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          disabled={isLoadingDetail}
+          className="inline-flex items-center justify-center gap-2 self-start rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-50 sm:self-auto"
+        >
+          <RotateCcw
+            size={15}
+            className={isLoadingDetail ? "animate-spin" : ""}
+          />
+          Reload
+        </button>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-6">
-        {/* ───────── Hero banner ───────── */}
-        <div className="relative overflow-hidden rounded-2xl border border-gray-200 bg-gradient-to-br from-[#123a6b] via-[#1b4a86] to-[#2a63a8] p-6 text-white shadow-sm">
-          <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
-          <div className="pointer-events-none absolute -bottom-24 -left-10 h-56 w-56 rounded-full bg-white/5 blur-3xl" />
+      <form onSubmit={handleSubmit(onSubmit)}>
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+          {/* =====================================
+              MAIN CONTENT
+          ===================================== */}
 
-          <div className="relative flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white/15 ring-1 ring-inset ring-white/25 backdrop-blur">
-                <Sparkles className="h-5 w-5" />
-              </div>
-              <div>
-                <h2 className="text-lg font-semibold leading-tight">
-                  About Preview Section
-                </h2>
-                <p className="mt-0.5 text-sm text-white/75">
-                  Homepage block that introduces BATO Foundation.
-                </p>
-              </div>
-            </div>
+          <div className="space-y-6 lg:col-span-2">
+            {/* Identity */}
 
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset backdrop-blur ${
-                published
-                  ? "bg-emerald-400/20 text-emerald-100 ring-emerald-200/40"
-                  : "bg-white/10 text-white/80 ring-white/20"
-              }`}
+            <FormSection
+              icon={Type}
+              title="Section Identity"
+              description="Set the badge and main heading of your About section."
             >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  published ? "bg-emerald-300" : "bg-white/60"
-                }`}
-              />
-              {published ? "Published" : "Unpublished"}
-            </span>
-          </div>
-        </div>
+              <div className="space-y-5">
+                <Input
+                  label="Section Badge"
+                  isRequired
+                  placeholder="e.g. About BATO Foundation"
+                  {...register("badge", {
+                    required: "Badge is required",
+                  })}
+                  error={errors.badge}
+                />
 
-        {/* ───────── Identity ───────── */}
-        <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:shadow-md">
-          <CardHeader
-            icon={Type}
-            title="Identity"
-            subtitle="Badge and main headline of the section."
-          />
-
-          <div className="grid grid-cols-1 gap-5 p-6 md:grid-cols-2">
-            <Input
-              label="Badge"
-              isRequired
-              placeholder="e.g. What is BATO Foundation?"
-              {...register("badge", { required: "Badge is required" })}
-              error={errors.badge}
-            />
-
-            <Input
-              label="Title"
-              isRequired
-              placeholder="e.g. A road from talent to opportunity."
-              {...register("title", { required: "Title is required" })}
-              error={errors.title}
-            />
-          </div>
-        </section>
-
-        {/* ───────── Body text ───────── */}
-        <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:shadow-md">
-          <CardHeader
-            icon={AlignLeft}
-            title="Body Text"
-            subtitle="Two short paragraphs shown under the heading."
-          />
-
-          <div className="space-y-5 p-6">
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                Paragraph 1 <span className="text-red-500">*</span>
-              </label>
-              <textarea
-                rows={3}
-                className="input resize-none leading-relaxed"
-                placeholder="First paragraph..."
-                {...register("paragraph1", {
-                  required: "Paragraph 1 is required",
-                  onChange: (event) =>
-                    setValue("paragraph1", event.target.value, {
-                      shouldValidate: true,
-                    }),
-                })}
-              />
-              {errors.paragraph1 && (
-                <span className="mt-1 block text-xs text-red-600">
-                  {errors.paragraph1.message}
-                </span>
-              )}
-            </div>
-
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                Paragraph 2 <span className="text-red-500">*</span>
-              </label>
-              <textarea
-                rows={3}
-                className="input resize-none leading-relaxed"
-                placeholder="Second paragraph..."
-                {...register("paragraph2", {
-                  required: "Paragraph 2 is required",
-                  onChange: (event) =>
-                    setValue("paragraph2", event.target.value, {
-                      shouldValidate: true,
-                    }),
-                })}
-              />
-              {errors.paragraph2 && (
-                <span className="mt-1 block text-xs text-red-600">
-                  {errors.paragraph2.message}
-                </span>
-              )}
-            </div>
-          </div>
-        </section>
-
-        {/* ───────── Call to Action ───────── */}
-        <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:shadow-md">
-          <CardHeader
-            icon={MousePointerClick}
-            title="Call to Action"
-            subtitle="Button shown inside the section."
-          />
-
-          <div className="grid grid-cols-1 gap-5 p-6 md:grid-cols-2">
-            <Input
-              label="Button Text"
-              isRequired
-              placeholder="e.g. Learn More About BATO"
-              {...register("buttonText", {
-                required: "Button text is required",
-              })}
-              error={errors.buttonText}
-            />
-
-            <Input
-              label="Button Link"
-              isRequired
-              placeholder="e.g. /about"
-              {...register("buttonLink", {
-                required: "Button link is required",
-              })}
-              error={errors.buttonLink}
-            />
-          </div>
-        </section>
-
-        {/* ───────── Floating card ───────── */}
-        <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:shadow-md">
-          <CardHeader
-            icon={MessageSquare}
-            title="Floating Card"
-            subtitle="Small highlight card that floats over the image."
-          />
-
-          <div className="grid grid-cols-1 gap-5 p-6 md:grid-cols-2">
-            <Input
-              label="Floating Title"
-              isRequired
-              placeholder="e.g. STEM"
-              {...register("floatingTitle", {
-                required: "Floating title is required",
-              })}
-              error={errors.floatingTitle}
-            />
-
-            <Input
-              label="Floating Text"
-              isRequired
-              placeholder="e.g. Learning that reaches where roads don't."
-              {...register("floatingText", {
-                required: "Floating text is required",
-              })}
-              error={errors.floatingText}
-            />
-          </div>
-        </section>
-
-        {/* ───────── Media ───────── */}
-        <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:shadow-md">
-          <CardHeader
-            icon={ImageIcon}
-            title="Media"
-            subtitle="Pick a section image from the media library."
-          />
-
-          <div className="space-y-6 p-6">
-            <div>
-              <div className="mb-3 flex items-center justify-between">
-                <label className="text-sm font-medium text-gray-700">
-                  Section Image <span className="text-red-500">*</span>
-                </label>
-                {imageUrl && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    Selected
-                  </span>
-                )}
+                <Input
+                  label="Main Heading"
+                  isRequired
+                  placeholder="e.g. A road from talent to opportunity."
+                  {...register("title", {
+                    required: "Title is required",
+                  })}
+                  error={errors.title}
+                />
               </div>
+            </FormSection>
 
-              <div className="rounded-xl border border-dashed border-gray-200 bg-gray-50/60 p-4 transition hover:border-primaryColor/40 hover:bg-gray-50">
+            {/* Body Text */}
+
+            <FormSection
+              icon={AlignLeft}
+              title="Section Content"
+              description="Write the introduction displayed below the heading."
+            >
+              <div className="space-y-5">
+                <div>
+                  <FieldLabel required>Paragraph 1</FieldLabel>
+
+                  <textarea
+                    rows={4}
+                    placeholder="Write the first paragraph..."
+                    className="input w-full resize-y leading-relaxed"
+                    {...register("paragraph1", {
+                      required: "Paragraph 1 is required",
+                    })}
+                  />
+
+                  {errors.paragraph1 && (
+                    <p className="mt-1 text-xs text-red-500">
+                      {errors.paragraph1.message}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <FieldLabel required>Paragraph 2</FieldLabel>
+
+                  <textarea
+                    rows={4}
+                    placeholder="Write the second paragraph..."
+                    className="input w-full resize-y leading-relaxed"
+                    {...register("paragraph2", {
+                      required: "Paragraph 2 is required",
+                    })}
+                  />
+
+                  {errors.paragraph2 && (
+                    <p className="mt-1 text-xs text-red-500">
+                      {errors.paragraph2.message}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </FormSection>
+
+            {/* Call to Action */}
+
+            <FormSection
+              icon={MousePointerClick}
+              title="Call to Action"
+              description="Configure the button that links visitors to your About page."
+            >
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                <Input
+                  label="Button Text"
+                  isRequired
+                  placeholder="Learn More"
+                  {...register("buttonText", {
+                    required: "Button text is required",
+                  })}
+                  error={errors.buttonText}
+                />
+
+                <Input
+                  label="Button Link"
+                  isRequired
+                  placeholder="/about"
+                  {...register("buttonLink", {
+                    required: "Button link is required",
+                  })}
+                  error={errors.buttonLink}
+                />
+              </div>
+            </FormSection>
+
+            {/* Floating Card */}
+
+            <FormSection
+              icon={MessageSquare}
+              title="Image Highlight"
+              description="Content displayed in the floating card over the section image."
+            >
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                <Input
+                  label="Highlight Title"
+                  isRequired
+                  placeholder="e.g. STEM Education"
+                  {...register("floatingTitle", {
+                    required: "Floating title is required",
+                  })}
+                  error={errors.floatingTitle}
+                />
+
+                <Input
+                  label="Highlight Description"
+                  isRequired
+                  placeholder="e.g. Learning that reaches everyone."
+                  {...register("floatingText", {
+                    required: "Floating text is required",
+                  })}
+                  error={errors.floatingText}
+                />
+              </div>
+            </FormSection>
+          </div>
+
+          {/* =====================================
+              RIGHT SIDEBAR
+          ===================================== */}
+
+          <div className="space-y-6">
+            {/* Section Image */}
+
+            <FormSection
+              icon={ImageIcon}
+              title="Section Image"
+              description="Choose the image displayed on your homepage."
+            >
+              <div className="space-y-4">
                 <MediaComponent
                   title={
                     <ImageInputUIComponent
@@ -396,121 +364,143 @@ const AboutPreviewPage = () => {
                   setOpen={setIsImageModelOpen}
                   handleConfirmImage={handleConfirmImage}
                 />
+
+                {imageUrl && (
+                  <div className="flex items-center gap-2 text-xs text-green-700">
+                    <Check size={14} />
+                    Image selected successfully
+                  </div>
+                )}
+
+                <div>
+                  <Input
+                    label="Image Alt Text"
+                    isRequired
+                    placeholder="Describe the image..."
+                    {...register("imageAlt", {
+                      required: "Image alt text is required",
+                    })}
+                    error={errors.imageAlt}
+                  />
+                </div>
+
+                <p className="text-xs leading-relaxed text-gray-400">
+                  Use descriptive alt text to improve accessibility and image
+                  understanding.
+                </p>
               </div>
+            </FormSection>
 
-              <p className="mt-2 flex items-center gap-1.5 text-xs text-gray-500">
-                <ImageIcon className="h-3.5 w-3.5" />
-                Pick a saved image from the media library. Used as the section
-                image.
-              </p>
-            </div>
+            {/* Visibility */}
 
-            <Input
-              label="Image Alt Text"
-              isRequired
-              placeholder="e.g. Teacher helping students build robots"
-              {...register("imageAlt", {
-                required: "Image alt text is required",
-              })}
-              error={errors.imageAlt}
-            />
-          </div>
-        </section>
+            <FormSection
+              icon={Eye}
+              title="Visibility"
+              description="Control whether this section appears publicly."
+            >
+              <Controller
+                control={control}
+                name="isPublished"
+                render={({ field }) => (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-gray-800">
+                          Publish section
+                        </p>
 
-        {/* ───────── Visibility ───────── */}
-        <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:shadow-md">
-          <CardHeader
-            icon={Eye}
-            title="Visibility"
-            subtitle="Control whether this section appears on the homepage."
-          />
+                        <p className="mt-1 text-xs text-gray-500">
+                          {field.value
+                            ? "Visible on the website"
+                            : "Hidden from the website"}
+                        </p>
+                      </div>
 
-          <div className="p-6">
-            <Controller
-              control={control}
-              name="isPublished"
-              render={({ field }) => (
-                <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-gray-200 bg-gradient-to-r from-gray-50 to-white p-4 transition hover:border-primaryColor/30 hover:shadow-sm">
-                  <div className="flex items-start gap-3">
-                    <div
-                      className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg transition ${
-                        field.value
-                          ? "bg-emerald-50 text-emerald-600"
-                          : "bg-gray-100 text-gray-400"
-                      }`}
-                    >
-                      <Eye className="h-4 w-4" />
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={field.value}
+                        onClick={() => field.onChange(!field.value)}
+                        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+                          field.value ? "bg-primaryColor" : "bg-gray-300"
+                        }`}
+                      >
+                        <span
+                          className={`h-4 w-4 rounded-full bg-white shadow transition-transform ${
+                            field.value ? "translate-x-6" : "translate-x-1"
+                          }`}
+                        />
+                      </button>
                     </div>
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">
-                        Published
-                      </p>
-                      <p className="mt-0.5 text-xs text-gray-500">
-                        When disabled, this section won&apos;t appear on the
-                        public website.
-                      </p>
+
+                    <div className="border-t border-gray-100 pt-3">
+                      <span
+                        className={`inline-flex items-center gap-2 text-xs font-medium ${
+                          field.value ? "text-green-700" : "text-gray-500"
+                        }`}
+                      >
+                        <span
+                          className={`h-2 w-2 rounded-full ${
+                            field.value ? "bg-green-500" : "bg-gray-400"
+                          }`}
+                        />
+
+                        {field.value ? "Published" : "Unpublished"}
+                      </span>
                     </div>
                   </div>
-
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={field.value}
-                    onClick={() => field.onChange(!field.value)}
-                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 ${
-                      field.value ? "bg-primaryColor" : "bg-gray-300"
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform duration-200 ${
-                        field.value ? "translate-x-6" : "translate-x-1"
-                      }`}
-                    />
-                  </button>
-                </label>
-              )}
-            />
-          </div>
-        </section>
-
-        {/* ───────── Sticky actions ───────── */}
-        <div className="sticky bottom-4 z-10">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white/90 px-5 py-4 shadow-lg ring-1 ring-black/5 backdrop-blur">
-            <div className="flex items-center gap-2">
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  isSaving ? "bg-amber-400 animate-pulse" : "bg-emerald-500"
-                }`}
+                )}
               />
-              <p className="text-xs text-gray-500">
-                {isSaving
-                  ? "Saving your changes…"
-                  : "Changes apply to the live homepage section."}
+            </FormSection>
+
+            {/* Save Information */}
+
+            <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
+              <p className="text-sm font-medium text-gray-800">
+                Publishing information
+              </p>
+
+              <p className="mt-1 text-xs leading-relaxed text-gray-500">
+                Your changes will be saved to the About Preview section. Make
+                sure to review your content before publishing.
               </p>
             </div>
+          </div>
+        </div>
 
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={handleReset}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 hover:text-gray-900"
-              >
-                <RotateCcw className="h-4 w-4" /> Reset
-              </button>
+        {/* =====================================
+            FORM ACTIONS
+        ===================================== */}
 
-              <Button
-                type="submit"
-                disabled={isSaving}
-                className="inline-flex items-center gap-2 rounded-lg bg-primaryColor px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {isSaving ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Save className="h-4 w-4" />
-                )}
-                {isSaving ? "Saving..." : "Save Changes"}
-              </Button>
-            </div>
+        <div className="mt-6 flex flex-col-reverse justify-between gap-3 border-t border-gray-200 pt-5 sm:flex-row sm:items-center">
+          <p className="text-xs text-gray-400">
+            Make sure all required fields are completed before saving.
+          </p>
+
+          <div className="flex items-center justify-end gap-3">
+            <Button
+              type="button"
+              handleClick={handleReset}
+              disabled={isSaving}
+              className="flex items-center gap-2 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              <RotateCcw size={15} />
+              Reset
+            </Button>
+
+            <Button
+              type="submit"
+              disabled={isSaving}
+              className="flex items-center gap-2 rounded-md bg-primaryColor px-5 py-2 text-sm font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {isSaving ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <Save size={16} />
+              )}
+
+              {isSaving ? "Saving..." : "Save Changes"}
+            </Button>
           </div>
         </div>
       </form>
@@ -518,27 +508,61 @@ const AboutPreviewPage = () => {
   );
 };
 
-/* ───── Helpers ───── */
+/* =====================================
+   REUSABLE FORM SECTION
+===================================== */
 
-function CardHeader({
+function FormSection({
   icon: Icon,
   title,
-  subtitle,
+  description,
+  children,
 }: {
   icon: LucideIcon;
   title: string;
-  subtitle?: string;
+  description?: string;
+  children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center gap-3 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white px-6 py-4">
-      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primaryColor/10 text-primaryColor ring-1 ring-inset ring-primaryColor/15">
-        <Icon className="h-4 w-4" />
+    <section className="overflow-hidden rounded-lg border border-gray-200 bg-white">
+      <div className="flex items-start gap-3 border-b border-gray-100 px-5 py-4">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-gray-100 text-gray-600">
+          <Icon size={17} />
+        </div>
+
+        <div>
+          <h2 className="text-sm font-semibold text-gray-900">{title}</h2>
+
+          {description && (
+            <p className="mt-1 text-xs leading-relaxed text-gray-500">
+              {description}
+            </p>
+          )}
+        </div>
       </div>
-      <div>
-        <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
-        {subtitle && <p className="mt-0.5 text-xs text-gray-500">{subtitle}</p>}
-      </div>
-    </div>
+
+      <div className="p-5">{children}</div>
+    </section>
+  );
+}
+
+/* =====================================
+   FIELD LABEL
+===================================== */
+
+function FieldLabel({
+  children,
+  required = false,
+}: {
+  children: React.ReactNode;
+  required?: boolean;
+}) {
+  return (
+    <label className="mb-2 block text-sm font-medium text-gray-700">
+      {children}
+
+      {required && <span className="ml-1 text-red-500">*</span>}
+    </label>
   );
 }
 

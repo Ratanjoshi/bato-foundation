@@ -1,76 +1,193 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { MdAdd, MdEdit, MdDelete } from "react-icons/md";
+import moment from "moment";
+
 import Button from "@/components/Button";
 import Input from "@/components/Input";
 import Toast from "@/components/Toast";
+import PageHeader from "@/components/PageHeader";
+import Table from "@/components/Table";
+import Model from "@/components/Model";
+import Loader from "@/components/Loader";
+
 import { handleError } from "@/utils/responseHandler";
+
 import {
   useListLeadershipsQuery,
   useDeleteLeadershipMutation,
   useUpdateLeadershipMutation,
 } from "@/redux/services/api";
+
 import { LEADERSHIP_ADD_ROUTE } from "@/routes/routeNames";
-import moment from "moment";
 import { IMAGE_BASE_URL } from "@/constants";
 
 const LeadershipList = () => {
   const navigate = useNavigate();
+
+  // Filters and pagination
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
   const [published, setPublished] = useState<string>("");
 
-  const { data, isLoading, isFetching } = useListLeadershipsQuery({
+  // Delete modal
+  const [deleteId, setDeleteId] = useState<number | null>(null);
+
+  const { data, isLoading, isFetching, refetch } = useListLeadershipsQuery({
     page,
     limit,
     search,
     published: published === "" ? undefined : published,
   });
 
-  const [deleteMember] = useDeleteLeadershipMutation();
+  const [deleteMember, { isLoading: isDeleting }] =
+    useDeleteLeadershipMutation();
+
   const [updateMember] = useUpdateLeadershipMutation();
 
   const members = data?.data?.rows ?? [];
   const totalPages = data?.data?.totalPages ?? 1;
+  const total = data?.data?.total ?? 0;
 
-  const handleDelete = async (id: number) => {
-    if (!window.confirm("Delete this member?")) return;
+  // Delete member
+  const handleDelete = async () => {
+    if (deleteId === null) return;
+
     try {
-      const res = await deleteMember(id).unwrap();
+      const res = await deleteMember(deleteId).unwrap();
+
       Toast(res?.message || "Deleted successfully", "success");
+      setDeleteId(null);
     } catch (error) {
       handleError({ error });
     }
   };
 
-  const handlePublishToggle = async (id: number, current: boolean) => {
+  // Toggle publish status
+  const handlePublishToggle = async (id: number, currentStatus: boolean) => {
     try {
       const res = await updateMember({
         id,
-        body: { published: !current },
+        body: { published: !currentStatus },
       }).unwrap();
+
       Toast(res?.message || "Status updated", "success");
     } catch (error) {
       handleError({ error });
     }
   };
 
+  // Table headers
+  const tableHeaders = [
+    "Image",
+    "Name",
+    "Role",
+    "Portfolio",
+    "Published",
+    "Order",
+    "Created",
+    "Actions",
+  ];
+
+  // Table rows
+  const tableData = members.map((member) => [
+    member.image ? (
+      <img
+        src={
+          member.image.startsWith("http")
+            ? member.image
+            : `${IMAGE_BASE_URL}${member.image}`
+        }
+        alt={member.name}
+        className="h-11 w-11 rounded-full object-cover"
+      />
+    ) : (
+      <span className="text-gray-400">—</span>
+    ),
+
+    <span className="font-medium text-gray-800">{member.name}</span>,
+
+    member.role || "—",
+
+    member.portfolio ? (
+      <a
+        href={member.portfolio}
+        target="_blank"
+        rel="noreferrer"
+        className="text-primaryColor hover:underline"
+      >
+        View portfolio
+      </a>
+    ) : (
+      "—"
+    ),
+
+    <button
+      type="button"
+      onClick={() => handlePublishToggle(member.id!, member.published)}
+      className={`rounded px-3 py-1 text-xs font-medium ${
+        member.published
+          ? "bg-green-100 text-green-700"
+          : "bg-gray-100 text-gray-600"
+      }`}
+    >
+      {member.published ? "Published" : "Unpublished"}
+    </button>,
+
+    member.order ?? "—",
+
+    member.createdAt ? moment(member.createdAt).format("DD MMM YYYY") : "—",
+
+    <div className="flex items-center gap-3">
+      <button
+        type="button"
+        title="Edit member"
+        onClick={() => navigate(`/admin/about/leadership/${member.id}`)}
+        className="text-blue-600 hover:text-blue-800"
+      >
+        <MdEdit size={19} />
+      </button>
+
+      <button
+        type="button"
+        title="Delete member"
+        onClick={() => setDeleteId(member.id!)}
+        className="text-red-500 hover:text-red-700"
+      >
+        <MdDelete size={19} />
+      </button>
+    </div>,
+  ]);
+
+  // Table pagination
+  const pagination = {
+    page,
+    limit,
+    total,
+    totalPages,
+  };
+
+  const handlePagination = (paginationData: {
+    page: number;
+    limit: number;
+  }) => {
+    setPage(paginationData.page);
+    setLimit(paginationData.limit);
+  };
+
   return (
     <div className="w-full">
-      <div className="flex justify-between items-center mb-4">
-        <h1 className="text-xl font-semibold">Leadership Team</h1>
-        <Button
-          className="bg-primaryColor text-white px-4 py-2 rounded flex items-center gap-2"
-          leftSection={<MdAdd />}
-          handleClick={() => navigate(LEADERSHIP_ADD_ROUTE)}
-        >
-          Add Member
-        </Button>
-      </div>
+      {/* Page Header */}
+      <PageHeader
+        hasAddButton
+        newButtonText="Add Member"
+        handleNewButton={() => navigate(LEADERSHIP_ADD_ROUTE)}
+        handleReloadButton={refetch}
+      />
 
       {/* Filters */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+      <div className="mb-5 grid grid-cols-1 gap-3 rounded-md border border-gray-200 bg-white p-4 md:grid-cols-3">
         <Input
           placeholder="Search name, role..."
           value={search}
@@ -79,8 +196,9 @@ const LeadershipList = () => {
             setPage(1);
           }}
         />
+
         <select
-          className="border rounded px-3 py-2"
+          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:border-primaryColor"
           value={published}
           onChange={(e) => {
             setPublished(e.target.value);
@@ -91,8 +209,9 @@ const LeadershipList = () => {
           <option value="true">Published</option>
           <option value="false">Unpublished</option>
         </select>
+
         <select
-          className="border rounded px-3 py-2"
+          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:border-primaryColor"
           value={limit}
           onChange={(e) => {
             setLimit(Number(e.target.value));
@@ -105,133 +224,51 @@ const LeadershipList = () => {
         </select>
       </div>
 
-      {/* Table */}
-      <div className="overflow-x-auto bg-white rounded shadow">
-        <table className="w-full text-sm">
-          <thead className="bg-[#f3f7fa] text-left">
-            <tr>
-              <th className="p-3">Image</th>
-              <th className="p-3">Name</th>
-              <th className="p-3">Role</th>
-              <th className="p-3">Portfolio</th>
-              <th className="p-3">Published</th>
-              <th className="p-3">Order</th>
-              <th className="p-3">Created</th>
-              <th className="p-3">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading || isFetching ? (
-              <tr>
-                <td colSpan={8} className="text-center p-6">
-                  Loading...
-                </td>
-              </tr>
-            ) : members.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="text-center p-6">
-                  No members found.
-                </td>
-              </tr>
-            ) : (
-              members.map((m) => (
-                <tr key={m.id} className="border-t">
-                  <td className="p-3">
-                    {m.image ? (
-                      <img
-                        src={
-                          m.image.startsWith("http")
-                            ? m.image
-                            : `${IMAGE_BASE_URL}${m.image}`
-                        }
-                        alt={m.name}
-                        className="h-12 w-12 object-cover rounded-full"
-                      />
-                    ) : (
-                      <span className="text-gray-400">—</span>
-                    )}
-                  </td>
-                  <td className="p-3 font-medium">{m.name}</td>
-                  <td className="p-3">{m.role}</td>
-                  <td className="p-3">
-                    {m.portfolio ? (
-                      <a
-                        href={m.portfolio}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-blue-600 hover:underline"
-                      >
-                        Link
-                      </a>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td className="p-3">
-                    <button
-                      onClick={() => handlePublishToggle(m.id!, m.published)}
-                      className={`px-2 py-1 rounded text-xs ${
-                        m.published
-                          ? "bg-green-100 text-green-700"
-                          : "bg-gray-200 text-gray-700"
-                      }`}
-                    >
-                      {m.published ? "Published" : "Unpublished"}
-                    </button>
-                  </td>
-                  <td className="p-3">{m.order}</td>
-                  <td className="p-3">
-                    {m.createdAt
-                      ? moment(m.createdAt).format("DD MMM YYYY")
-                      : "—"}
-                  </td>
-                  <td className="p-3">
-                    <div className="flex gap-2">
-                      <button
-                        className="text-blue-600"
-                        onClick={() =>
-                          navigate(`/admin/about/leadership/${m.id}`)
-                        }
-                      >
-                        <MdEdit size={18} />
-                      </button>
-                      <button
-                        className="text-red-600"
-                        onClick={() => handleDelete(m.id!)}
-                      >
-                        <MdDelete size={18} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Pagination */}
-      <div className="flex justify-between items-center mt-4">
-        <span className="text-sm text-gray-600">
-          Page {page} of {totalPages}
-        </span>
-        <div className="flex gap-2">
-          <Button
-            className="px-3 py-1 border rounded"
-            handleClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page <= 1}
-          >
-            Prev
-          </Button>
-          <Button
-            className="px-3 py-1 border rounded"
-            handleClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={page >= totalPages}
-          >
-            Next
-          </Button>
+      {/* Leadership Table */}
+      {isLoading ? (
+        <Loader />
+      ) : (
+        <div className={isFetching ? "opacity-60" : ""}>
+          <Table
+            isSN={false}
+            headers={tableHeaders}
+            data={tableData}
+            pagination={pagination}
+            handlePagination={handlePagination}
+          />
         </div>
-      </div>
+      )}
+
+      {/* Delete Confirmation */}
+      <Model
+        title="Delete Leadership Member"
+        isOpen={deleteId !== null}
+        onClose={() => setDeleteId(null)}
+      >
+        <div className="p-4">
+          <p className="text-sm text-gray-600">
+            Are you sure you want to delete this leadership member? This action
+            cannot be undone.
+          </p>
+
+          <div className="mt-6 flex justify-end gap-3">
+            <Button
+              className="border border-gray-300 px-4 py-2"
+              handleClick={() => setDeleteId(null)}
+            >
+              Cancel
+            </Button>
+
+            <Button
+              className="bg-red-600 px-4 py-2 text-white"
+              handleClick={handleDelete}
+              isLoading={isDeleting}
+            >
+              Delete
+            </Button>
+          </div>
+        </div>
+      </Model>
     </div>
   );
 };

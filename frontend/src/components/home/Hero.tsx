@@ -26,7 +26,7 @@ const container: Variants = {
   show: {
     transition: {
       staggerChildren: 0.14,
-      delayChildren: 0.3,
+      delayChildren: 0.2,
     },
   },
 };
@@ -34,7 +34,7 @@ const container: Variants = {
 const item: Variants = {
   hidden: {
     opacity: 0,
-    y: 28,
+    y: 24,
   },
   show: {
     opacity: 1,
@@ -64,7 +64,7 @@ export function Hero({ content = DEFAULT_HERO }: HeroProps) {
   });
 
   // Background parallax
-  const bgY = useTransform(scrollYProgress, [0, 1], ["0%", "20%"]);
+  const bgY = useTransform(scrollYProgress, [0, 1], ["0%", "15%"]);
 
   const smoothBgY = useSpring(bgY, {
     stiffness: 80,
@@ -79,7 +79,7 @@ export function Hero({ content = DEFAULT_HERO }: HeroProps) {
       ref={sectionRef}
       id="top"
       aria-label="Hero banner"
-      className="relative isolate flex min-h-[100svh] w-full flex-col items-center justify-center overflow-hidden"
+      className="relative isolate flex min-h-[90svh] w-full items-center overflow-hidden bg-neutral-900 md:min-h-[100svh]"
     >
       {/* Background image */}
       <motion.div
@@ -87,7 +87,7 @@ export function Hero({ content = DEFAULT_HERO }: HeroProps) {
         style={{
           y: reduce ? 0 : smoothBgY,
         }}
-        className="absolute inset-0 -z-20 scale-110"
+        className="absolute inset-0 -z-20 scale-105"
       >
         <SmartImage
           src={content.image}
@@ -99,97 +99,107 @@ export function Hero({ content = DEFAULT_HERO }: HeroProps) {
         />
       </motion.div>
 
-      {/* Dark overlay */}
+      {/* Subtle gradient behind the text only */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-gradient-to-b from-black/60 via-black/35 to-black/70"
+        className="absolute inset-0 -z-10 bg-gradient-to-r from-black/65 via-black/30 to-transparent"
+      />
+
+      {/* Soft bottom gradient for a natural transition */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-black/25 to-transparent"
       />
 
       {/* Hero content */}
       <motion.div
-        className="relative z-10 mx-auto flex max-w-5xl flex-col items-center px-6 py-24 text-center md:py-32"
+        className="relative z-10 mx-auto w-full max-w-7xl px-6 py-32 sm:px-8 md:py-40 lg:px-12"
         variants={container}
         initial={reduce ? false : "hidden"}
         animate="show"
       >
-        {/* Eyebrow */}
-        <motion.p
-          variants={item}
-          className="mb-6 font-sans text-base font-bold tracking-[0.18em] text-[#ec8a2c] uppercase sm:text-lg md:text-xl"
-        >
-          Bato Foundation
-        </motion.p>
-
-        {/* Dynamic heading from backend */}
-        <motion.h1
-          variants={item}
-          className={cn(
-            "font-display text-[2.75rem] font-semibold italic leading-[1.08] tracking-tight text-white",
-            "sm:text-[3.5rem] lg:text-[4.5rem] xl:text-[5rem]",
-          )}
-        >
-          {content.headingTop && (
-            <>
-              {content.headingTop}
-              <br />
-            </>
-          )}
-
-          {content.headingBottom}
-        </motion.h1>
-
-        {/* Dynamic description */}
-        <motion.p
-          variants={item}
-          className="mt-7 max-w-[42rem] text-base leading-7 text-white/85 sm:text-[1.0625rem] sm:leading-[1.8]"
-        >
-          {content.description}
-        </motion.p>
-
-        {/* Optional CTA buttons */}
-        {(content.primaryButton || content.secondaryButton) && (
-          <motion.div
+        <div className="max-w-3xl text-left">
+          {/* Eyebrow */}
+          <motion.p
             variants={item}
-            className="mt-10 flex flex-col items-center gap-3 sm:flex-row sm:gap-4"
+            className="mb-6 flex items-center gap-3 font-sans text-sm font-bold uppercase tracking-[0.2em] text-[#ec8a2c] sm:text-base"
           >
-            {/* Primary button */}
-            {content.primaryButton && (
-              <Link
-                href={content.primaryButton.href}
-                className={cn(
-                  "inline-flex h-14 items-center justify-center gap-2 px-9",
-                  "rounded-md bg-[#ec8a2c] text-sm font-bold tracking-wide text-white",
-                  "shadow-lg shadow-[#ec8a2c]/20",
-                  "transition-all duration-300 hover:-translate-y-1 hover:bg-[#d9771f] hover:shadow-xl hover:shadow-[#ec8a2c]/30",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ec8a2c] focus-visible:ring-offset-2 focus-visible:ring-offset-black/40",
-                )}
-              >
-                {content.primaryButton.label}
-              </Link>
+            <span className="h-[2px] w-10 rounded-full bg-[#ec8a2c]" />
+            Bato Foundation
+          </motion.p>
+
+          {/* Dynamic heading */}
+          <motion.h1
+            variants={item}
+            className={cn(
+              "max-w-3xl font-display text-[2.7rem] font-semibold leading-[1.08] tracking-tight text-white",
+              "sm:text-5xl md:text-6xl lg:text-[4.5rem] xl:text-[5rem]",
+              "[text-shadow:0_2px_20px_rgba(0,0,0,0.2)]",
+            )}
+          >
+            {content.headingTop && (
+              <>
+                {content.headingTop}
+                <br />
+              </>
             )}
 
-            {/* Secondary button */}
-            {content.secondaryButton && (
-              <Link
-                href={content.secondaryButton.href}
-                className={cn(
-                  "inline-flex h-14 items-center justify-center gap-2 px-9",
-                  "rounded-md border border-white/70 bg-transparent text-sm font-bold tracking-wide text-white",
-                  "transition-all duration-300 hover:-translate-y-1 hover:border-[#ec8a2c] hover:bg-[#ec8a2c]/10",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black/40",
-                )}
-              >
-                {content.secondaryButton.label}
-              </Link>
-            )}
-          </motion.div>
-        )}
+            <span className="text-[#ec8a2c]">{content.headingBottom}</span>
+          </motion.h1>
+
+          {/* Dynamic description */}
+          <motion.p
+            variants={item}
+            className="mt-7 max-w-[40rem] text-base leading-8 text-white/90 sm:text-lg"
+          >
+            {content.description}
+          </motion.p>
+
+          {/* CTA buttons */}
+          {(content.primaryButton || content.secondaryButton) && (
+            <motion.div
+              variants={item}
+              className="mt-10 flex flex-col items-start gap-4 sm:flex-row sm:items-center"
+            >
+              {/* Primary button */}
+              {content.primaryButton && (
+                <Link
+                  href={content.primaryButton.href}
+                  className={cn(
+                    "inline-flex h-14 items-center justify-center px-9",
+                    "rounded-md bg-[#ec8a2c] text-sm font-bold tracking-wide text-white",
+                    "shadow-lg shadow-black/15",
+                    "transition-all duration-300 hover:-translate-y-1 hover:bg-[#d9771f] hover:shadow-xl",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ec8a2c] focus-visible:ring-offset-2 focus-visible:ring-offset-black",
+                  )}
+                >
+                  {content.primaryButton.label}
+                </Link>
+              )}
+
+              {/* Secondary button */}
+              {content.secondaryButton && (
+                <Link
+                  href={content.secondaryButton.href}
+                  className={cn(
+                    "inline-flex h-14 items-center justify-center px-9",
+                    "rounded-md border border-white/70 bg-white/5 text-sm font-bold tracking-wide text-white backdrop-blur-sm",
+                    "transition-all duration-300 hover:-translate-y-1 hover:border-[#ec8a2c] hover:bg-[#ec8a2c] hover:text-white",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black",
+                  )}
+                >
+                  {content.secondaryButton.label}
+                </Link>
+              )}
+            </motion.div>
+          )}
+        </div>
       </motion.div>
 
       {/* Scroll hint */}
       <motion.div
         aria-hidden="true"
-        className="absolute bottom-8 left-1/2 -translate-x-1/2"
+        className="absolute bottom-8 left-6 sm:left-8 lg:left-12"
         style={{
           opacity: scrollOpacity,
         }}
@@ -201,9 +211,9 @@ export function Hero({ content = DEFAULT_HERO }: HeroProps) {
             repeat: Infinity,
             ease: "easeInOut",
           }}
-          className="flex h-9 w-5 items-start justify-center rounded-full border border-white/40 p-1.5"
+          className="flex h-9 w-5 items-start justify-center rounded-full border border-white/60 p-1.5"
         >
-          <div className="h-1.5 w-1 rounded-full bg-white/70" />
+          <div className="h-1.5 w-1 rounded-full bg-white" />
         </motion.div>
       </motion.div>
     </section>

@@ -2,12 +2,26 @@
 @tailwind components;
 @tailwind utilities;
 
+/* =========================================
+   BATO FOUNDATION DESIGN SYSTEM
+========================================= */
+
 :root {
   --primary: #1a2747;
   --accent: #e3a744;
   --surface: #fbfaf7;
-  --font-sans: "Google Sans", system-ui, -apple-system, sans-serif;
+
+  /* Typography */
+  --font-primary: "Google Sans Flex", sans-serif;
+  --font-secondary: "Google Sans", system-ui, -apple-system, sans-serif;
+
+  /* Default font */
+  --font-sans: var(--font-secondary);
 }
+
+/* =========================================
+   BASE STYLES
+========================================= */
 
 @layer base {
   *,
@@ -20,14 +34,15 @@
 
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 96px;
     -webkit-text-size-adjust: 100%;
-    font-family: var(--font-sans);
+    font-family: var(--font-secondary);
   }
 
   body {
     background: var(--surface);
     color: var(--primary);
-    font-family: var(--font-sans);
+    font-family: var(--font-secondary);
     font-optical-sizing: auto;
     overflow-x: hidden;
     line-height: 1.65;
@@ -35,41 +50,43 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  /* Primary font for headings */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-primary);
+    font-optical-sizing: auto;
+  }
+
+  /* Secondary font for interface elements */
   button,
   input,
   select,
   textarea {
-    font-family: inherit;
+    font-family: var(--font-secondary);
   }
 }
 
-::selection {
-  background: #e3a744;
-  color: #1a2747;
-}
-
-:focus-visible {
-  outline: 3px solid #e3a744;
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-
-::-webkit-scrollbar {
-  width: 8px;
-}
-::-webkit-scrollbar-track {
-  background: #f1efe9;
-}
-::-webkit-scrollbar-thumb {
-  background: #1a2747;
-  border-radius: 20px;
-}
-
-.text-balance {
-  text-wrap: balance;
-}
+/* =========================================
+   TYPOGRAPHY UTILITIES
+========================================= */
 
 @layer utilities {
+  .font-primary {
+    font-family: var(--font-primary);
+  }
+
+  .font-secondary {
+    font-family: var(--font-secondary);
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
   .mask-fade-x {
     mask-image: linear-gradient(
       to right,
@@ -78,6 +95,7 @@
       black 90%,
       transparent
     );
+
     -webkit-mask-image: linear-gradient(
       to right,
       transparent,
@@ -87,6 +105,46 @@
     );
   }
 }
+
+/* =========================================
+   SELECTION
+========================================= */
+
+::selection {
+  background: #e3a744;
+  color: #1a2747;
+}
+
+/* =========================================
+   ACCESSIBILITY
+========================================= */
+
+:focus-visible {
+  outline: 3px solid #e3a744;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* =========================================
+   CUSTOM SCROLLBAR
+========================================= */
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1efe9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1a2747;
+  border-radius: 20px;
+}
+
+/* =========================================
+   REDUCED MOTION
+========================================= */
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -99,31 +157,37 @@
   }
 }
 
-/* Grain overlay */
+/* =========================================
+   GRAIN OVERLAY
+========================================= */
+
 .grain {
   position: fixed;
   inset: 0;
   pointer-events: none;
   opacity: 0.02;
   z-index: 1;
+
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* Hide scrollbar on mobile menu */
+/* =========================================
+   HIDE SCROLLBAR ON MOBILE MENU
+========================================= */
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
 
-/* ---------- Smooth scroll ---------- */
-html {
-  scroll-padding-top: 96px; /* space for the fixed navbar */
-}
+/* =========================================
+   SMOOTH SCROLL / LENIS
+========================================= */
 
-/* Fallback when Lenis is not running */
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
@@ -135,15 +199,19 @@ html.lenis,
 html.lenis body {
   height: auto;
 }
+
 .lenis.lenis-smooth {
   scroll-behavior: auto !important;
 }
+
 .lenis.lenis-smooth [data-lenis-prevent] {
   overscroll-behavior: contain;
 }
+
 .lenis.lenis-stopped {
   overflow: hidden;
 }
+
 .lenis.lenis-smooth iframe {
   pointer-events: none;
 }

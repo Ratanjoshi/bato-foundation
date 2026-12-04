@@ -12,7 +12,7 @@ import { SmartImage } from "@/components/ui/SmartImage";
 import { cn } from "@/lib/utils";
 
 /* ------------------------------------------------------------------ */
-/*  Settings                                                           */
+/* Settings                                                            */
 /* ------------------------------------------------------------------ */
 const AUTOPLAY_MS = 6000;
 
@@ -30,7 +30,6 @@ interface ActionItem {
   alt: string;
 }
 
-// Images: change these paths to your own files in /public/images/
 const ACTIONS: ActionItem[] = [
   {
     id: "donate",
@@ -72,20 +71,17 @@ const ACTIONS: ActionItem[] = [
 
 const TOTAL = String(ACTIONS.length).padStart(2, "0");
 
-/* Text in the open panel appears one piece at a time.
-   rvClass = the fade-and-rise, rvStyle = how late each piece starts. */
 const rvClass = (on: boolean) =>
   cn(
     "transition-all duration-500 ease-out",
     on ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0",
   );
+
 const rvStyle = (on: boolean, ms: number) => ({
   transitionDelay: on ? `${ms}ms` : "0ms",
 });
 
 interface MissionCTAProps {
-  // Optional: if you pass this (for example to open a modal), the buttons
-  // call it instead of navigating. Without it, they are normal links.
   onSelectAction?: (topic: MissionActionTopic) => void;
 }
 
@@ -105,24 +101,21 @@ export function MissionCTA({ onSelectAction }: MissionCTAProps = {}) {
     };
   }, []);
 
-  // Auto change runs until the visitor clicks something themselves
   const autoOn = auto && !reduce;
   const paused = hover || !inView;
 
   const goNext = () => setActive((a) => (a + 1) % ACTIONS.length);
 
-  // Click or tap: pick a panel and stop auto change for good
   const choose = (i: number) => {
     setActive(i);
     setAuto(false);
   };
 
-  // Hover: open after a short delay, so panels don't flicker
-  // while the mouse moves across them
   const hoverOpen = (i: number) => {
     if (hoverTimer.current) clearTimeout(hoverTimer.current);
     hoverTimer.current = setTimeout(() => setActive(i), 120);
   };
+
   const hoverCancel = () => {
     if (hoverTimer.current) clearTimeout(hoverTimer.current);
   };
@@ -130,9 +123,9 @@ export function MissionCTA({ onSelectAction }: MissionCTAProps = {}) {
   return (
     <Section
       id="get-involved"
-      className="relative overflow-hidden bg-[#F3F6FC] py-20 md:py-28"
+      className="relative overflow-hidden bg-white py-20 md:py-28"
     >
-      {/* Progress animation for the active step */}
+      {/* Progress animation */}
       <style>{`
         @keyframes bato-cta-progress {
           from { transform: scaleX(0); }
@@ -143,20 +136,8 @@ export function MissionCTA({ onSelectAction }: MissionCTAProps = {}) {
         }
       `}</style>
 
-      {/* Soft light atmosphere */}
-      <div className="pointer-events-none absolute -left-32 top-10 h-[420px] w-[420px] rounded-full bg-primary/10 blur-[120px]" />
-      <div className="pointer-events-none absolute -right-32 bottom-0 h-[460px] w-[460px] rounded-full bg-accent/15 blur-[120px]" />
-      <div
-        className="pointer-events-none absolute inset-0 opacity-[0.5]"
-        style={{
-          backgroundImage:
-            "radial-gradient(rgba(26,39,71,0.07) 1px, transparent 1px)",
-          backgroundSize: "28px 28px",
-        }}
-      />
-
       <Container className="relative">
-        {/* Heading text */}
+        {/* Heading */}
         <div className="grid gap-7 lg:grid-cols-12 lg:items-end lg:gap-14">
           <Reveal className="lg:col-span-7">
             <span className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.2em] text-accent-dark">
@@ -205,7 +186,7 @@ export function MissionCTA({ onSelectAction }: MissionCTAProps = {}) {
                     onFocusCapture={() => setActive(i)}
                     onClick={() => choose(i)}
                     className={cn(
-                      "relative cursor-pointer overflow-hidden rounded-3xl bg-primary-dark text-white shadow-lg transition-[height,flex-grow] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] lg:h-[580px]",
+                      "relative cursor-pointer overflow-hidden rounded-3xl bg-neutral-900 text-white shadow-lg transition-[height,flex-grow] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] lg:h-[580px]",
                       isActive
                         ? "h-[500px] sm:h-[530px] lg:flex-[3.4_1_0%]"
                         : "h-[96px] lg:flex-[1_1_0%]",
@@ -223,17 +204,18 @@ export function MissionCTA({ onSelectAction }: MissionCTAProps = {}) {
                       )}
                     />
 
-                    {/* Shade: covers only the text area, so the top of the
-                        photo stays bright and the text stays easy to read */}
-                    <div className="absolute inset-x-0 bottom-0 h-[82%] bg-gradient-to-t from-primary-dark via-primary-dark/70 to-transparent" />
+                    {/* Bottom gradient: text readability without a blue tint */}
+                    <div className="absolute inset-x-0 bottom-0 h-[65%] bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
+
+                    {/* Light overlay on closed panels */}
                     <div
                       className={cn(
-                        "absolute inset-0 bg-primary-dark/50 transition-opacity duration-700",
+                        "absolute inset-0 bg-black/10 transition-opacity duration-700",
                         isActive ? "opacity-0" : "opacity-100",
                       )}
                     />
 
-                    {/* Closed state: number + title (vertical on desktop) */}
+                    {/* Closed state */}
                     <div
                       aria-hidden="true"
                       className={cn(
@@ -251,36 +233,35 @@ export function MissionCTA({ onSelectAction }: MissionCTAProps = {}) {
                         <span className="truncate font-display text-lg font-semibold leading-tight text-white lg:rotate-180 lg:overflow-visible lg:text-xl lg:tracking-wide lg:[writing-mode:vertical-rl]">
                           {item.title}
                         </span>
-                        <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/55 lg:hidden">
+                        <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/75 lg:hidden">
                           {item.tag}
                         </span>
                       </span>
 
-                      <span className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/30 lg:hidden">
+                      <span className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/40 lg:hidden">
                         <ChevronDown className="h-4 w-4" />
                       </span>
                     </div>
 
-                    {/* Open state: big faded step number */}
+                    {/* Open state: step number */}
                     <span
                       aria-hidden="true"
                       className={cn(
-                        "absolute left-6 top-5 font-display text-5xl font-bold tabular-nums text-white/20 transition-opacity duration-500 sm:left-8 sm:top-6 sm:text-6xl lg:left-7 lg:top-6",
+                        "absolute left-6 top-5 font-display text-5xl font-bold tabular-nums text-white/30 transition-opacity duration-500 sm:left-8 sm:top-6 sm:text-6xl lg:left-7 lg:top-6",
                         isActive ? "opacity-100 delay-300" : "opacity-0",
                       )}
                     >
                       {item.step}
                     </span>
 
-                    {/* Open state: text (fixed width on desktop so lines do
-                        not re-wrap while the panel is growing) */}
+                    {/* Open state: text */}
                     <div
                       className={cn(
                         "absolute inset-x-0 bottom-0 p-6 sm:p-8 lg:w-[540px] lg:p-9",
                         !isActive && "pointer-events-none",
                       )}
                     >
-                      {/* Tag row */}
+                      {/* Tag */}
                       <div
                         className={cn(
                           "flex items-center gap-3",
@@ -291,12 +272,12 @@ export function MissionCTA({ onSelectAction }: MissionCTAProps = {}) {
                         <span className="rounded-full bg-accent px-3.5 py-1.5 text-[10px] font-bold uppercase leading-none tracking-[0.16em] text-primary sm:text-[11px]">
                           {item.tag}
                         </span>
-                        <span className="text-[11px] font-semibold tabular-nums tracking-[0.14em] text-white/55">
+                        <span className="text-[11px] font-semibold tabular-nums tracking-[0.14em] text-white/75">
                           {item.step} / {TOTAL}
                         </span>
                       </div>
 
-                      {/* Yellow rule that draws in */}
+                      {/* Accent rule */}
                       <span
                         aria-hidden="true"
                         className={cn(
@@ -320,7 +301,7 @@ export function MissionCTA({ onSelectAction }: MissionCTAProps = {}) {
                       {/* Description */}
                       <p
                         className={cn(
-                          "mt-3.5 max-w-[34rem] text-[0.9375rem] leading-[1.75] text-white/85 [text-wrap:pretty] sm:text-base sm:leading-[1.8]",
+                          "mt-3.5 max-w-[34rem] text-[0.9375rem] leading-[1.75] text-white/90 [text-wrap:pretty] sm:text-base sm:leading-[1.8]",
                           rvClass(isActive),
                         )}
                         style={rvStyle(isActive, 620)}
@@ -355,7 +336,7 @@ export function MissionCTA({ onSelectAction }: MissionCTAProps = {}) {
               })}
             </div>
 
-            {/* Step indicator: shows which is open and when the next one comes */}
+            {/* Step indicator */}
             <div className="mt-6 grid grid-cols-3 gap-3 sm:gap-5">
               {ACTIONS.map((item, i) => {
                 const isActive = i === active;

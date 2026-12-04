@@ -1,11 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { MdAdd, MdDelete, MdEdit } from "react-icons/md";
-
-import Button from "@/components/Button";
-import Toast from "@/components/Toast";
-
-import { handleError } from "@/utils/responseHandler";
+import { FaEdit, FaTrash, FaEye, FaEyeSlash } from "react-icons/fa";
 
 import {
   useListPartnersQuery,
@@ -14,23 +9,41 @@ import {
   type Partner,
 } from "@/redux/services/partner";
 
+import { handleError } from "@/utils/responseHandler";
+import { IMAGE_BASE_URL } from "@/constants";
 import { PARTNERS_ADD_ROUTE, PARTNERS_EDIT_ROUTE } from "@/routes/routeNames";
 
-import { IMAGE_BASE_URL } from "@/constants";
+import PageHeader from "@/components/PageHeader";
+import Table from "@/components/Table";
+import Model from "@/components/Model";
+import Button from "@/components/Button";
+import Loader from "@/components/Loader";
+import Toast from "@/components/Toast";
 
 const PartnerList = () => {
   const navigate = useNavigate();
 
+  // States
+  const [query, setQuery] = useState({
+    page: 1,
+    limit: 10,
+  });
+
   const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
+  const [deleteId, setDeleteId] = useState<number | null>(null);
 
-  const { data, isLoading, isFetching } = useListPartnersQuery(undefined);
+  // API
+  const {
+    data: response,
+    isLoading,
+    refetch,
+  } = useListPartnersQuery(undefined);
 
-  const [deletePartner] = useDeletePartnerMutation();
+  const [deletePartner, { isLoading: isDeleting }] = useDeletePartnerMutation();
+
   const [updateStatus] = useUpdatePartnerStatusMutation();
 
-  const partners: Partner[] = data?.data ?? [];
+  const partners: Partner[] = response?.data ?? [];
 
   // Search partners
   const filteredPartners = useMemo(() => {
@@ -40,29 +53,61 @@ const PartnerList = () => {
   }, [partners, search]);
 
   // Pagination
-  const totalPages = Math.max(1, Math.ceil(filteredPartners.length / limit));
-
-  const paginatedPartners = filteredPartners.slice(
-    (page - 1) * limit,
-    page * limit,
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredPartners.length / query.limit),
   );
 
+  const pagination = {
+    total: filteredPartners.length,
+    page: query.page,
+    limit: query.limit,
+    totalPages,
+  };
+
+  const paginatedPartners = filteredPartners.slice(
+    (query.page - 1) * query.limit,
+    query.page * query.limit,
+  );
+
+  const handlePagination = (p: Partial<typeof pagination>) => {
+    setQuery((prev) => ({
+      page: Math.min(
+        p.page ?? prev.page,
+        Math.max(
+          1,
+          Math.ceil(filteredPartners.length / (p.limit ?? prev.limit)),
+        ),
+      ),
+      limit: p.limit ?? prev.limit,
+    }));
+  };
+
   // Delete partner
-  const handleDelete = async (id: number) => {
-    if (!window.confirm("Are you sure you want to delete this partner?")) {
-      return;
-    }
+  const handleDelete = async () => {
+    if (deleteId === null) return;
 
     try {
-      const response = await deletePartner(id).unwrap();
+      const res = await deletePartner(deleteId).unwrap();
 
-      Toast(response?.message || "Partner deleted successfully", "success");
+      Toast(res?.message || "Partner deleted successfully", "success");
+
+      setDeleteId(null);
+
+      // Return to a valid page after deletion
+      setQuery((prev) => ({
+        ...prev,
+        page: Math.min(
+          prev.page,
+          Math.max(1, Math.ceil((filteredPartners.length - 1) / prev.limit)),
+        ),
+      }));
     } catch (error) {
       handleError({ error });
     }
   };
 
-  // Change partner status
+  // Toggle partner status
   const handleStatusToggle = async (partner: Partner) => {
     try {
       await updateStatus({
@@ -76,191 +121,159 @@ const PartnerList = () => {
     }
   };
 
-  return (
-    <div className="w-full p-6">
-      {/* Header */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Partners</h1>
+  // Table headers
+  const headers = [
+    "S.N.",
+    "Logo",
+    "Partner Name",
+    "Website",
+    "Status",
+    "Actions",
+  ];
 
-          <p className="mt-1 text-sm text-gray-500">
-            Manage partner names, logos, and website links.
-          </p>
-        </div>
+  // Table data
+  const tableData = paginatedPartners.map((partner, idx) => [
+    <span key={`n-${partner.id}`}>
+      {(query.page - 1) * query.limit + idx + 1}
+    </span>,
 
-        <Button
-          handleClick={() => navigate(PARTNERS_ADD_ROUTE)}
-          className="flex items-center gap-2 bg-primaryColor px-4 py-2 text-white"
+    <div key={`logo-${partner.id}`}>
+      {partner.logo ? (
+        <img
+          src={
+            partner.logo.startsWith("http")
+              ? partner.logo
+              : `${IMAGE_BASE_URL}${partner.logo}`
+          }
+          alt={partner.name}
+          className="w-[60px] h-[45px] object-contain rounded mx-auto"
+        />
+      ) : (
+        <span className="text-gray-400">—</span>
+      )}
+    </div>,
+
+    <div key={`name-${partner.id}`} className="font-medium">
+      {partner.name}
+    </div>,
+
+    <div key={`website-${partner.id}`} className="text-xs">
+      {partner.website ? (
+        <a
+          href={
+            partner.website.startsWith("http")
+              ? partner.website
+              : `https://${partner.website}`
+          }
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-blue-600 hover:underline"
         >
-          <MdAdd size={20} />
-          Add Partner
-        </Button>
-      </div>
+          {partner.website}
+        </a>
+      ) : (
+        <span className="text-gray-400">—</span>
+      )}
+    </div>,
 
-      {/* Search and Limit */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <button
+      key={`status-${partner.id}`}
+      type="button"
+      onClick={() => handleStatusToggle(partner)}
+      className={partner.isActive ? "text-green-600" : "text-gray-400"}
+      title={partner.isActive ? "Active" : "Inactive"}
+    >
+      {partner.isActive ? <FaEye /> : <FaEyeSlash />}
+    </button>,
+
+    <div
+      key={`actions-${partner.id}`}
+      className="flex items-center justify-center gap-[10px]"
+    >
+      <FaEdit
+        className="text-primaryColor cursor-pointer"
+        title="Edit Partner"
+        onClick={() => navigate(PARTNERS_EDIT_ROUTE(partner.id))}
+      />
+
+      <FaTrash
+        className="text-red-500 cursor-pointer"
+        title="Delete Partner"
+        onClick={() => setDeleteId(partner.id)}
+      />
+    </div>,
+  ]);
+
+  return (
+    <div className="p-[2rem]">
+      {/* Page Header */}
+      <PageHeader
+        hasAddButton
+        newButtonText="Add Partner"
+        handleNewButton={() => navigate(PARTNERS_ADD_ROUTE)}
+        handleReloadButton={() => refetch()}
+      />
+
+      {/* Search */}
+      <div className="mb-[1rem] flex justify-end">
         <input
           type="text"
           placeholder="Search partner name..."
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
-            setPage(1);
+            setQuery((prev) => ({
+              ...prev,
+              page: 1,
+            }));
           }}
-          className="w-full max-w-sm rounded border px-3 py-2 outline-none focus:border-primary"
+          className="border border-gray-300 rounded px-3 py-2 w-[20rem] bg-white"
         />
-
-        <select
-          value={limit}
-          onChange={(e) => {
-            setLimit(Number(e.target.value));
-            setPage(1);
-          }}
-          className="rounded border px-3 py-2"
-        >
-          <option value={10}>10 / page</option>
-          <option value={25}>25 / page</option>
-          <option value={50}>50 / page</option>
-        </select>
       </div>
 
       {/* Partners Table */}
-      <div className="overflow-x-auto rounded bg-white shadow">
-        <table className="w-full text-sm">
-          <thead className="bg-[#f3f7fa] text-left">
-            <tr>
-              <th className="p-3">Logo</th>
-              <th className="p-3">Partner Name</th>
-              <th className="p-3">Website</th>
-              <th className="p-3">Status</th>
-              <th className="p-3">Actions</th>
-            </tr>
-          </thead>
+      {isLoading ? (
+        <Loader />
+      ) : (
+        <Table
+          isSN={false}
+          headers={headers}
+          data={tableData}
+          pagination={pagination}
+          handlePagination={handlePagination}
+        />
+      )}
 
-          <tbody>
-            {isLoading || isFetching ? (
-              <tr>
-                <td colSpan={5} className="p-6 text-center">
-                  Loading...
-                </td>
-              </tr>
-            ) : paginatedPartners.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="p-6 text-center">
-                  No partners found.
-                </td>
-              </tr>
-            ) : (
-              paginatedPartners.map((partner) => (
-                <tr key={partner.id} className="border-t">
-                  {/* Logo - same handling as BATO Program */}
-                  <td className="p-3">
-                    {partner.logo ? (
-                      <img
-                        src={
-                          partner.logo.startsWith("http")
-                            ? partner.logo
-                            : `${IMAGE_BASE_URL}${partner.logo}`
-                        }
-                        alt={partner.name}
-                        className="h-12 w-12 rounded object-contain"
-                      />
-                    ) : (
-                      <span className="text-gray-400">—</span>
-                    )}
-                  </td>
+      {/* Delete Confirmation Modal */}
+      <Model
+        title="Delete Partner"
+        isOpen={deleteId !== null}
+        onClose={() => setDeleteId(null)}
+      >
+        <div className="p-[1rem]">
+          <p className="mb-[1.5rem]">
+            Are you sure you want to delete this partner? This action cannot be
+            undone.
+          </p>
 
-                  <td className="p-3 font-medium">{partner.name}</td>
+          <div className="flex justify-end gap-[1rem]">
+            <Button
+              className="bg-gray-300 text-black rounded"
+              handleClick={() => setDeleteId(null)}
+            >
+              Cancel
+            </Button>
 
-                  <td className="p-3">
-                    {partner.website ? (
-                      <a
-                        href={
-                          partner.website.startsWith("http")
-                            ? partner.website
-                            : `https://${partner.website}`
-                        }
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-blue-600 hover:underline"
-                      >
-                        {partner.website}
-                      </a>
-                    ) : (
-                      <span className="text-gray-400">—</span>
-                    )}
-                  </td>
-
-                  {/* Status */}
-                  <td className="p-3">
-                    <button
-                      type="button"
-                      onClick={() => handleStatusToggle(partner)}
-                      className={`rounded px-3 py-1 text-xs ${
-                        partner.isActive
-                          ? "bg-green-100 text-green-700"
-                          : "bg-gray-200 text-gray-700"
-                      }`}
-                    >
-                      {partner.isActive ? "Active" : "Inactive"}
-                    </button>
-                  </td>
-
-                  {/* Actions */}
-                  <td className="p-3">
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        className="text-blue-600"
-                        title="Edit Partner"
-                        onClick={() =>
-                          navigate(PARTNERS_EDIT_ROUTE(partner.id))
-                        }
-                      >
-                        <MdEdit size={18} />
-                      </button>
-
-                      <button
-                        type="button"
-                        className="text-red-600"
-                        title="Delete Partner"
-                        onClick={() => handleDelete(partner.id)}
-                      >
-                        <MdDelete size={18} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Pagination */}
-      <div className="mt-4 flex items-center justify-between">
-        <span className="text-sm text-gray-600">
-          Page {page} of {totalPages}
-        </span>
-
-        <div className="flex gap-2">
-          <Button
-            className="rounded border px-3 py-1"
-            handleClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page <= 1}
-          >
-            Prev
-          </Button>
-
-          <Button
-            className="rounded border px-3 py-1"
-            handleClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={page >= totalPages}
-          >
-            Next
-          </Button>
+            <Button
+              className="bg-red-500 text-white rounded"
+              isLoading={isDeleting}
+              handleClick={handleDelete}
+            >
+              Delete
+            </Button>
+          </div>
         </div>
-      </div>
+      </Model>
     </div>
   );
 };

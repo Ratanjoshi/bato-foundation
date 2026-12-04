@@ -1,8 +1,4 @@
-import {
-  MdFilterList,
-  MdKeyboardArrowRight,
-  MdOutlineDashboard,
-} from "react-icons/md";
+import { MdKeyboardArrowRight } from "react-icons/md";
 
 import FullLogo from "../assets/brandLogo.png";
 import SmallLogo from "../assets/smallLogo.webp";
@@ -119,34 +115,6 @@ export default function SideMenu({
           )}
         </div>
 
-        {/* Request */}
-        <div
-          className={`${
-            currentPath.includes("approve-request")
-              ? "bg-gradient-to-r from-primaryColor to-gradientColor text-white"
-              : ""
-          } hover:bg-gradient-to-r hover:from-primaryColor hover:to-gradientColor hover:text-white flex items-center rounded-[0.25rem] py-[0.5rem] px-[0.75rem] cursor-pointer mt-[0.5rem] ${
-            shouldShowExpanded ? "justify-between" : "justify-center"
-          }`}
-          onClick={() => handleNavigate("request", "/admin/approve-request")}
-        >
-          {shouldShowExpanded ? (
-            <div className="flex items-center gap-[0.5rem]">
-              <div className="h-[26px] w-[26px] flex-1 flex items-center">
-                <MdFilterList size={22} />
-              </div>
-
-              <p className="font-[400] text-[1rem]">{translate("Request")}</p>
-            </div>
-          ) : (
-            <Tooltip content="Request">
-              <div className="h-[26px] w-[26px] flex-1 flex items-center justify-center">
-                <MdFilterList size={22} />
-              </div>
-            </Tooltip>
-          )}
-        </div>
-
         {/* Apps and Pages */}
         {shouldShowExpanded && (
           <p className="text-[#ACAAB1] font-[400] text-[13px] mt-[1rem] text-start">
@@ -166,12 +134,10 @@ export default function SideMenu({
             each.name === "Donation Management" ||
             subMenuList.some((item) => viewAccess.includes(item));
 
-          // Convert menu name into URL-friendly format
           const normalizedMenuName = each.name
             .toLowerCase()
             .replace(/\s+/g, "-");
 
-          // Check whether current page is active
           const isMenuActive =
             currentPath.includes(normalizedMenuName) ||
             currentPath.includes(normalizedMenuName + "-category");

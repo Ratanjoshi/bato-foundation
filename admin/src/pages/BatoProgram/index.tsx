@@ -1,28 +1,41 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { MdAdd, MdEdit, MdDelete } from "react-icons/md";
+import { MdEdit, MdDelete } from "react-icons/md";
+import moment from "moment";
+
 import Button from "@/components/Button";
 import Input from "@/components/Input";
 import Toast from "@/components/Toast";
+import PageHeader from "@/components/PageHeader";
+import Table from "@/components/Table";
+import Model from "@/components/Model";
+import Loader from "@/components/Loader";
+
 import { handleError } from "@/utils/responseHandler";
+
 import {
   useListBatoProgramsQuery,
   useDeleteBatoProgramMutation,
   usePublishBatoProgramByIdMutation,
 } from "@/redux/services/batoProgram";
+
 import { BATO_PROGRAM_ADD_ROUTE } from "@/routes/routeNames";
-import moment from "moment";
 import { IMAGE_BASE_URL } from "@/constants";
 
 const BatoProgramList = () => {
   const navigate = useNavigate();
+
+  // Filters and pagination
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [isPublished, setIsPublished] = useState<string>("");
 
-  const { data, isLoading, isFetching } = useListBatoProgramsQuery({
+  // Delete confirmation
+  const [deleteId, setDeleteId] = useState<number | null>(null);
+
+  const { data, isLoading, isFetching, refetch } = useListBatoProgramsQuery({
     page,
     limit,
     search,
@@ -30,56 +43,162 @@ const BatoProgramList = () => {
     isPublished: isPublished === "" ? undefined : isPublished,
   });
 
-  const [deleteProgram] = useDeleteBatoProgramMutation();
+  const [deleteProgram, { isLoading: isDeleting }] =
+    useDeleteBatoProgramMutation();
+
   const [publishProgram] = usePublishBatoProgramByIdMutation();
 
   const programs = data?.data?.rows ?? [];
   const totalPages = data?.data?.totalPages ?? 1;
+  const total = data?.data?.total ?? 0;
 
-  const handleDelete = async (id: number) => {
-    if (!window.confirm("Delete this program?")) return;
+  // Delete program
+  const handleDelete = async () => {
+    if (deleteId === null) return;
+
     try {
-      const res = await deleteProgram(id).unwrap();
+      const res = await deleteProgram(deleteId).unwrap();
+
       Toast(res?.msg || "Deleted successfully", "success");
+      setDeleteId(null);
     } catch (error) {
       handleError({ error });
     }
   };
 
+  // Publish / Unpublish program
   const handlePublishToggle = async (id: number, current: boolean) => {
     try {
-      const res = await publishProgram({ id, isPublished: !current }).unwrap();
+      const res = await publishProgram({
+        id,
+        isPublished: !current,
+      }).unwrap();
+
       Toast(res?.msg || "Updated successfully", "success");
     } catch (error) {
       handleError({ error });
     }
   };
 
+  // Table headers
+  const tableHeaders = [
+    "Image",
+    "Title",
+    "Category",
+    "Status",
+    "Location",
+    "Published",
+    "Order",
+    "Created",
+    "Actions",
+  ];
+
+  // Table rows
+  const tableData = programs.map((program: any) => [
+    program.image ? (
+      <img
+        src={
+          program.image.startsWith("http")
+            ? program.image
+            : `${IMAGE_BASE_URL}${program.image}`
+        }
+        alt={program.title}
+        className="h-11 w-11 rounded object-cover"
+      />
+    ) : (
+      <span className="text-gray-400">—</span>
+    ),
+
+    <span
+      className="block max-w-[200px] truncate font-medium text-gray-800"
+      title={program.title}
+    >
+      {program.title || "—"}
+    </span>,
+
+    program.category || "—",
+
+    <span className="whitespace-nowrap">{program.status || "—"}</span>,
+
+    <span className="block max-w-[160px] truncate" title={program.location}>
+      {program.location || "—"}
+    </span>,
+
+    <button
+      type="button"
+      onClick={() => handlePublishToggle(program.id, program.isPublished)}
+      className={`rounded px-3 py-1 text-xs font-medium ${
+        program.isPublished
+          ? "bg-green-100 text-green-700"
+          : "bg-gray-100 text-gray-600"
+      }`}
+    >
+      {program.isPublished ? "Published" : "Unpublished"}
+    </button>,
+
+    program.order ?? "—",
+
+    program.createdAt ? moment(program.createdAt).format("DD MMM YYYY") : "—",
+
+    <div className="flex items-center gap-3">
+      <button
+        type="button"
+        title="Edit program"
+        onClick={() => navigate(`/admin/bato-program/${program.id}`)}
+        className="text-blue-600 hover:text-blue-800"
+      >
+        <MdEdit size={19} />
+      </button>
+
+      <button
+        type="button"
+        title="Delete program"
+        onClick={() => setDeleteId(program.id)}
+        className="text-red-500 hover:text-red-700"
+      >
+        <MdDelete size={19} />
+      </button>
+    </div>,
+  ]);
+
+  const pagination = {
+    page,
+    limit,
+    total,
+    totalPages,
+  };
+
+  const handlePagination = (paginationData: {
+    page: number;
+    limit: number;
+  }) => {
+    setPage(paginationData.page);
+    setLimit(paginationData.limit);
+  };
+
   return (
     <div className="w-full">
-      <div className="flex justify-between items-center mb-4">
-        <h1 className="text-xl font-semibold">BATO Programs</h1>
-        <Button
-          className="bg-primaryColor text-white px-4 py-2 rounded"
-          leftSection={<MdAdd />}
-          handleClick={() => navigate(BATO_PROGRAM_ADD_ROUTE)}
-        >
-          Add Program
-        </Button>
-      </div>
+      {/* Page Header */}
+      <PageHeader
+        hasAddButton
+        newButtonText="Add Program"
+        handleNewButton={() => navigate(BATO_PROGRAM_ADD_ROUTE)}
+        handleReloadButton={refetch}
+      />
 
       {/* Filters */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
+      <div className="mb-5 grid grid-cols-1 gap-3 rounded-md border border-gray-200 bg-white p-4 md:grid-cols-4">
         <Input
-          placeholder="Search title, description, location"
+          placeholder="Search title, description, location..."
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
             setPage(1);
           }}
         />
+
         <select
-          className="border rounded px-3 py-2"
+          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:border-primaryColor"
           value={status}
           onChange={(e) => {
             setStatus(e.target.value);
@@ -91,8 +210,9 @@ const BatoProgramList = () => {
           <option value="Upcoming">Upcoming</option>
           <option value="Completed">Completed</option>
         </select>
+
         <select
-          className="border rounded px-3 py-2"
+          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:border-primaryColor"
           value={isPublished}
           onChange={(e) => {
             setIsPublished(e.target.value);
@@ -103,8 +223,9 @@ const BatoProgramList = () => {
           <option value="true">Published</option>
           <option value="false">Unpublished</option>
         </select>
+
         <select
-          className="border rounded px-3 py-2"
+          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:border-primaryColor"
           value={limit}
           onChange={(e) => {
             setLimit(Number(e.target.value));
@@ -117,120 +238,51 @@ const BatoProgramList = () => {
         </select>
       </div>
 
-      {/* Table */}
-      <div className="overflow-x-auto bg-white rounded shadow">
-        <table className="w-full text-sm">
-          <thead className="bg-[#f3f7fa] text-left">
-            <tr>
-              <th className="p-3">Image</th>
-              <th className="p-3">Title</th>
-              <th className="p-3">Category</th>
-              <th className="p-3">Status</th>
-              <th className="p-3">Location</th>
-              <th className="p-3">Published</th>
-              <th className="p-3">Order</th>
-              <th className="p-3">Created</th>
-              <th className="p-3">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading || isFetching ? (
-              <tr>
-                <td colSpan={9} className="text-center p-6">
-                  Loading...
-                </td>
-              </tr>
-            ) : programs.length === 0 ? (
-              <tr>
-                <td colSpan={9} className="text-center p-6">
-                  No programs found.
-                </td>
-              </tr>
-            ) : (
-              programs.map((p: any) => (
-                <tr key={p.id} className="border-t">
-                  <td className="p-3">
-                    {p.image ? (
-                      <img
-                        src={
-                          p.image.startsWith("http")
-                            ? p.image
-                            : `${IMAGE_BASE_URL}${p.image}`
-                        }
-                        alt={p.title}
-                        className="h-12 w-12 object-cover rounded"
-                      />
-                    ) : (
-                      <span className="text-gray-400">—</span>
-                    )}
-                  </td>
-                  <td className="p-3">{p.title}</td>
-                  <td className="p-3">{p.category}</td>
-                  <td className="p-3">{p.status}</td>
-                  <td className="p-3">{p.location}</td>
-                  <td className="p-3">
-                    <button
-                      onClick={() => handlePublishToggle(p.id, p.isPublished)}
-                      className={`px-2 py-1 rounded text-xs ${
-                        p.isPublished
-                          ? "bg-green-100 text-green-700"
-                          : "bg-gray-200 text-gray-700"
-                      }`}
-                    >
-                      {p.isPublished ? "Published" : "Unpublished"}
-                    </button>
-                  </td>
-                  <td className="p-3">{p.order}</td>
-                  <td className="p-3">
-                    {p.createdAt
-                      ? moment(p.createdAt).format("DD MMM YYYY")
-                      : "—"}
-                  </td>
-                  <td className="p-3">
-                    <div className="flex gap-2">
-                      <button
-                        className="text-blue-600"
-                        onClick={() => navigate(`/admin/bato-program/${p.id}`)}
-                      >
-                        <MdEdit size={18} />
-                      </button>
-                      <button
-                        className="text-red-600"
-                        onClick={() => handleDelete(p.id)}
-                      >
-                        <MdDelete size={18} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Pagination */}
-      <div className="flex justify-between items-center mt-4">
-        <span className="text-sm text-gray-600">
-          Page {page} of {totalPages}
-        </span>
-        <div className="flex gap-2">
-          <Button
-            className="px-3 py-1 border rounded"
-            handleClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page <= 1}
-          >
-            Prev
-          </Button>
-          <Button
-            className="px-3 py-1 border rounded"
-            handleClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={page >= totalPages}
-          >
-            Next
-          </Button>
+      {/* Programs Table */}
+      {isLoading ? (
+        <Loader />
+      ) : (
+        <div className={isFetching ? "opacity-60" : ""}>
+          <Table
+            isSN={false}
+            headers={tableHeaders}
+            data={tableData}
+            pagination={pagination}
+            handlePagination={handlePagination}
+          />
         </div>
-      </div>
+      )}
+
+      {/* Delete Confirmation */}
+      <Model
+        title="Delete Program"
+        isOpen={deleteId !== null}
+        onClose={() => setDeleteId(null)}
+      >
+        <div className="p-4">
+          <p className="text-sm text-gray-600">
+            Are you sure you want to delete this program? This action cannot be
+            undone.
+          </p>
+
+          <div className="mt-6 flex justify-end gap-3">
+            <Button
+              className="border border-gray-300 px-4 py-2"
+              handleClick={() => setDeleteId(null)}
+            >
+              Cancel
+            </Button>
+
+            <Button
+              className="bg-red-600 px-4 py-2 text-white"
+              handleClick={handleDelete}
+              isLoading={isDeleting}
+            >
+              Delete
+            </Button>
+          </div>
+        </div>
+      </Model>
     </div>
   );
 };

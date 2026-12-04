@@ -6,6 +6,7 @@ const config: Config = {
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
   ],
+
   theme: {
     extend: {
       colors: {
@@ -25,44 +26,64 @@ const config: Config = {
         muted: "#F1EFE9",
         border: "#E4E1D8",
       },
+
+      // Typography
       fontFamily: {
-        display: [
-          "var(--font-sans)",
+        sans: [
+          "var(--font-secondary)",
           "system-ui",
           "-apple-system",
           "sans-serif",
         ],
-        sans: ["var(--font-sans)", "system-ui", "-apple-system", "sans-serif"],
+
+        primary: ["var(--font-primary)", "sans-serif"],
+
+        secondary: [
+          "var(--font-secondary)",
+          "system-ui",
+          "-apple-system",
+          "sans-serif",
+        ],
+
+        display: ["var(--font-primary)", "sans-serif"],
       },
+
       maxWidth: {
         container: "1240px",
       },
+
       keyframes: {
         marquee: {
           "0%": { transform: "translateX(0)" },
           "100%": { transform: "translateX(-50%)" },
         },
+
         "marquee-up": {
           "0%": { transform: "translateY(0)" },
           "100%": { transform: "translateY(-50%)" },
         },
+
         "marquee-down": {
           "0%": { transform: "translateY(-50%)" },
           "100%": { transform: "translateY(0)" },
         },
+
         float: {
           "0%, 100%": { transform: "translateY(0)" },
           "50%": { transform: "translateY(-10px)" },
         },
+
         shimmer: {
           "0%": { backgroundPosition: "-200% 0" },
           "100%": { backgroundPosition: "200% 0" },
         },
+
         "progress-fill": {
           from: { transform: "scaleX(0)" },
           to: { transform: "scaleX(1)" },
         },
       },
+
       animation: {
         marquee: "marquee 35s linear infinite",
         float: "float 6s ease-in-out infinite",
@@ -72,6 +93,8 @@ const config: Config = {
       },
     },
   },
+
   plugins: [],
 };
+
 export default config;

@@ -1,10 +1,14 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { MdAdd, MdEdit, MdDelete } from "react-icons/md";
+import { MdEdit, MdDelete } from "react-icons/md";
 import moment from "moment";
 
 import Button from "@/components/Button";
 import Input from "@/components/Input";
+import PageHeader from "@/components/PageHeader";
+import Table from "@/components/Table";
+import Model from "@/components/Model";
+import Loader from "@/components/Loader";
 import Toast from "@/components/Toast";
 
 import { handleError } from "@/utils/responseHandler";
@@ -25,6 +29,7 @@ const DonationWhyList = () => {
   const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
   const [isPublished, setIsPublished] = useState("");
+  const [deleteId, setDeleteId] = useState<number | null>(null);
 
   const { data, isLoading, isFetching } = useListDonationWhyQuery({
     page,
@@ -33,24 +38,37 @@ const DonationWhyList = () => {
     isPublished: isPublished === "" ? undefined : isPublished,
   });
 
-  const [deleteDonationWhy] = useDeleteDonationWhyMutation();
+  const [deleteDonationWhy, { isLoading: isDeleting }] =
+    useDeleteDonationWhyMutation();
+
   const [publishDonationWhy] = usePublishDonationWhyMutation();
 
-  // Support the items/pagination response from the Donation Why service.
   const donationItems = data?.data?.items ?? data?.data?.rows ?? [];
 
   const totalPages =
     data?.data?.pagination?.totalPages ?? data?.data?.totalPages ?? 1;
 
-  const handleDelete = async (id: number) => {
-    if (!window.confirm("Are you sure you want to delete this card?")) {
-      return;
+  const total =
+    data?.data?.pagination?.total ?? data?.data?.total ?? donationItems.length;
+
+  const getImageUrl = (image?: string | null) => {
+    if (!image) return "";
+
+    if (image.startsWith("http")) {
+      return image;
     }
 
+    return `${IMAGE_BASE_URL.replace(/\/+$/, "")}/${image.replace(/^\/+/, "")}`;
+  };
+
+  const handleDelete = async () => {
+    if (!deleteId) return;
+
     try {
-      const res = await deleteDonationWhy(id).unwrap();
+      const res = await deleteDonationWhy(deleteId).unwrap();
 
       Toast(res?.msg || "Deleted successfully", "success");
+      setDeleteId(null);
     } catch (error) {
       handleError({ error });
     }
@@ -69,33 +87,81 @@ const DonationWhyList = () => {
     }
   };
 
-  const getImageUrl = (image?: string | null) => {
-    if (!image) return "";
+  const tableData = donationItems.map((item: any) => [
+    <div key="image">
+      {item.image ? (
+        <img
+          src={getImageUrl(item.image)}
+          alt={item.alt || item.title}
+          className="h-12 w-12 rounded object-cover"
+        />
+      ) : (
+        <span className="text-gray-400">No image</span>
+      )}
+    </div>,
 
-    if (image.startsWith("http")) {
-      return image;
-    }
+    item.tag || "—",
 
-    return `${IMAGE_BASE_URL.replace(/\/+$/, "")}/${image.replace(/^\/+/, "")}`;
-  };
+    <span key="title" className="font-medium">
+      {item.title || "—"}
+    </span>,
+
+    <p key="description" className="max-w-[250px] line-clamp-2">
+      {item.desc || "—"}
+    </p>,
+
+    item.order ?? "—",
+
+    <button
+      key="published"
+      type="button"
+      onClick={() => handlePublishToggle(item.id, item.isPublished)}
+      className={`rounded px-2 py-1 text-xs ${
+        item.isPublished
+          ? "bg-green-100 text-green-700"
+          : "bg-gray-200 text-gray-700"
+      }`}
+    >
+      {item.isPublished ? "Published" : "Unpublished"}
+    </button>,
+
+    item.createdAt ? moment(item.createdAt).format("DD MMM YYYY") : "—",
+
+    <div key="actions" className="flex items-center gap-2">
+      <button
+        type="button"
+        title="Edit"
+        className="text-blue-600"
+        onClick={() => navigate(`/admin/donation-why/${item.id}`)}
+      >
+        <MdEdit size={18} />
+      </button>
+
+      <button
+        type="button"
+        title="Delete"
+        className="text-red-600"
+        onClick={() => setDeleteId(item.id)}
+      >
+        <MdDelete size={18} />
+      </button>
+    </div>,
+  ]);
 
   return (
     <div className="w-full">
-      {/* Heading */}
-      <div className="flex justify-between items-center mb-4">
-        <h1 className="text-xl font-semibold">Why Donate Cards</h1>
-
-        <Button
-          className="bg-primaryColor text-white px-4 py-2 rounded"
-          leftSection={<MdAdd />}
-          handleClick={() => navigate(DONATION_WHY_ADD_ROUTE)}
-        >
-          Add Card
-        </Button>
-      </div>
+      <PageHeader
+        title="Why Donate Cards"
+        hasAddButton
+        newButtonText="Add Card"
+        handleNewButton={() => navigate(DONATION_WHY_ADD_ROUTE)}
+        handleReloadButton={() => {
+          setPage(1);
+        }}
+      />
 
       {/* Filters */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+      <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-3">
         <Input
           placeholder="Search by title, tag or description"
           value={search}
@@ -106,7 +172,7 @@ const DonationWhyList = () => {
         />
 
         <select
-          className="border rounded px-3 py-2"
+          className="rounded border px-3 py-2"
           value={isPublished}
           onChange={(e) => {
             setIsPublished(e.target.value);
@@ -119,7 +185,7 @@ const DonationWhyList = () => {
         </select>
 
         <select
-          className="border rounded px-3 py-2"
+          className="rounded border px-3 py-2"
           value={limit}
           onChange={(e) => {
             setLimit(Number(e.target.value));
@@ -133,132 +199,69 @@ const DonationWhyList = () => {
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto bg-white rounded shadow">
-        <table className="w-full text-sm">
-          <thead className="bg-[#f3f7fa] text-left">
-            <tr>
-              <th className="p-3">Image</th>
-              <th className="p-3">Tag</th>
-              <th className="p-3">Title</th>
-              <th className="p-3">Description</th>
-              <th className="p-3">Order</th>
-              <th className="p-3">Published</th>
-              <th className="p-3">Created</th>
-              <th className="p-3">Actions</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {isLoading || isFetching ? (
-              <tr>
-                <td colSpan={8} className="text-center p-6">
-                  Loading...
-                </td>
-              </tr>
-            ) : donationItems.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="text-center p-6">
-                  No Donation Why cards found.
-                </td>
-              </tr>
-            ) : (
-              donationItems.map((item: any) => (
-                <tr key={item.id} className="border-t">
-                  <td className="p-3">
-                    {item.image ? (
-                      <img
-                        src={getImageUrl(item.image)}
-                        alt={item.alt || item.title}
-                        className="h-12 w-12 object-cover rounded"
-                      />
-                    ) : (
-                      <span className="text-gray-400">No image</span>
-                    )}
-                  </td>
-
-                  <td className="p-3">{item.tag}</td>
-
-                  <td className="p-3 font-medium">{item.title}</td>
-
-                  <td className="p-3 max-w-[250px]">
-                    <p className="line-clamp-2">{item.desc}</p>
-                  </td>
-
-                  <td className="p-3">{item.order}</td>
-
-                  <td className="p-3">
-                    <button
-                      onClick={() =>
-                        handlePublishToggle(item.id, item.isPublished)
-                      }
-                      className={`px-2 py-1 rounded text-xs ${
-                        item.isPublished
-                          ? "bg-green-100 text-green-700"
-                          : "bg-gray-200 text-gray-700"
-                      }`}
-                    >
-                      {item.isPublished ? "Published" : "Unpublished"}
-                    </button>
-                  </td>
-
-                  <td className="p-3">
-                    {item.createdAt
-                      ? moment(item.createdAt).format("DD MMM YYYY")
-                      : "—"}
-                  </td>
-
-                  <td className="p-3">
-                    <div className="flex gap-2">
-                      <button
-                        className="text-blue-600"
-                        title="Edit"
-                        onClick={() =>
-                          navigate(`/admin/donation-why/${item.id}`)
-                        }
-                      >
-                        <MdEdit size={18} />
-                      </button>
-
-                      <button
-                        className="text-red-600"
-                        title="Delete"
-                        onClick={() => handleDelete(item.id)}
-                      >
-                        <MdDelete size={18} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Pagination */}
-      <div className="flex justify-between items-center mt-4">
-        <span className="text-sm text-gray-600">
-          Page {page} of {totalPages}
-        </span>
-
-        <div className="flex gap-2">
-          <Button
-            className="px-3 py-1 border rounded"
-            handleClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page <= 1}
-          >
-            Prev
-          </Button>
-
-          <Button
-            className="px-3 py-1 border rounded"
-            handleClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={page >= totalPages}
-          >
-            Next
-          </Button>
+      {isLoading ? (
+        <Loader />
+      ) : (
+        <div className={isFetching ? "opacity-60" : ""}>
+          <Table
+            isSN={false}
+            headers={[
+              "Image",
+              "Tag",
+              "Title",
+              "Description",
+              "Order",
+              "Published",
+              "Created",
+              "Actions",
+            ]}
+            data={tableData}
+            pagination={{
+              page,
+              limit,
+              total,
+              totalPages,
+            }}
+            handlePagination={({ page, limit }) => {
+              setPage(page);
+              setLimit(limit);
+            }}
+          />
         </div>
-      </div>
+      )}
+
+      {/* Delete Confirmation */}
+      <Model
+        title="Delete Donation Why Card"
+        isOpen={deleteId !== null}
+        onClose={() => setDeleteId(null)}
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-gray-600">
+            Are you sure you want to delete this card? This action cannot be
+            undone.
+          </p>
+
+          <div className="flex justify-end gap-2">
+            <Button
+              className="rounded border px-4 py-2"
+              handleClick={() => setDeleteId(null)}
+              disabled={isDeleting}
+            >
+              Cancel
+            </Button>
+
+            <Button
+              className="rounded bg-red-600 px-4 py-2 text-white"
+              handleClick={handleDelete}
+              isLoading={isDeleting}
+              disabled={isDeleting}
+            >
+              Delete
+            </Button>
+          </div>
+        </div>
+      </Model>
     </div>
   );
 };

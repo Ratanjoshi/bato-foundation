@@ -1,6 +1,5 @@
 import {
   MdDisplaySettings,
-  MdFeedback,
   MdOutlineContactPhone,
   MdOutlineFactCheck,
   MdOutlineMailOutline,
@@ -17,11 +16,7 @@ import {
 
 import { RiSeoLine } from "react-icons/ri";
 import { GiKnightBanner, GiProgression, GiCircuitry } from "react-icons/gi";
-import { GrServices, GrTechnology } from "react-icons/gr";
-import { AiFillPropertySafety } from "react-icons/ai";
 import { SiHomepage } from "react-icons/si";
-import { FaBlog, FaBriefcase } from "react-icons/fa";
-import { TbLogs } from "react-icons/tb";
 import { HiNewspaper } from "react-icons/hi";
 import { Sparkles, Home, Users } from "lucide-react";
 
@@ -34,63 +29,15 @@ export type SideListMenuType = {
 };
 
 export const SideMenuList: SideListMenuType[] = [
+  // 1. Banner
   {
     key: 1,
     name: "Banner",
     path: "/admin/banner/list",
     icon: <GiKnightBanner />,
   },
-  {
-    key: 2,
-    name: "Service",
-    path: "/admin/service/list",
-    icon: <GrServices />,
-  },
-  {
-    key: 3,
-    name: "Portfolio",
-    path: "/admin/portfolio/list",
-    icon: <AiFillPropertySafety />,
-  },
-  {
-    key: 4,
-    name: "Media",
-    path: "/admin/media-category/list",
-    icon: <MdOutlinePermMedia />,
-  },
 
-  {
-    key: 7,
-    name: "Testimonial",
-    path: "/admin/testimonial/list",
-    icon: <MdFeedback />,
-  },
-
-  {
-    key: 9,
-    name: "program pages",
-    icon: <GiProgression />,
-    menu: [
-      {
-        key: 91,
-        name: "BATO Programs",
-        path: "/admin/bato-program/list",
-        icon: <GiProgression />,
-      },
-      {
-        key: 92,
-        name: "Besides Programs",
-        path: "/admin/besides-program/list",
-        icon: <Sparkles />,
-      },
-      {
-        key: 93,
-        name: "Ultimate Dream",
-        path: "/admin/ultimate-dream",
-        icon: <Sparkles />,
-      },
-    ],
-  },
+  // 2. BATO Home
   {
     key: 10,
     name: "BATO Home",
@@ -116,6 +63,8 @@ export const SideMenuList: SideListMenuType[] = [
       },
     ],
   },
+
+  // 3. About
   {
     key: 11,
     name: "About",
@@ -148,7 +97,42 @@ export const SideMenuList: SideListMenuType[] = [
     ],
   },
 
-  // Existing Donation section
+  // 4. Program Pages
+  {
+    key: 9,
+    name: "Program Pages",
+    icon: <GiProgression />,
+    menu: [
+      {
+        key: 91,
+        name: "BATO Programs",
+        path: "/admin/bato-program/list",
+        icon: <GiProgression />,
+      },
+      {
+        key: 92,
+        name: "Besides Programs",
+        path: "/admin/besides-program/list",
+        icon: <Sparkles />,
+      },
+      {
+        key: 93,
+        name: "Ultimate Dream",
+        path: "/admin/ultimate-dream",
+        icon: <Sparkles />,
+      },
+    ],
+  },
+
+  // 5. Contact
+  {
+    key: 12,
+    name: "Contact",
+    icon: <MdOutlineContactPhone />,
+    path: "/admin/contact",
+  },
+
+  // 6. Donation
   {
     key: 16,
     name: "Donation",
@@ -169,7 +153,7 @@ export const SideMenuList: SideListMenuType[] = [
     ],
   },
 
-  // New separate Donation Management section
+  // 7. Donation Management
   {
     key: 18,
     name: "Donation Management",
@@ -177,24 +161,31 @@ export const SideMenuList: SideListMenuType[] = [
     icon: <MdVolunteerActivism />,
   },
 
+  // 8. Media
   {
-    key: 12,
-    name: "Contact",
-    icon: <MdOutlineContactPhone />,
-    path: "/admin/contact",
+    key: 4,
+    name: "Media",
+    path: "/admin/media-category/list",
+    icon: <MdOutlinePermMedia />,
   },
+
+  // 9. Subscriber
   {
     key: 13,
     name: "Subscriber",
     icon: <HiNewspaper />,
     path: "/admin/subscriber",
   },
+
+  // 10. Email Template
   {
     key: 14,
     name: "Email Template",
     icon: <MdOutlineMailOutline />,
     path: "/admin/email-template/list",
   },
+
+  // 11. Settings
   {
     key: 15,
     name: "Settings",
