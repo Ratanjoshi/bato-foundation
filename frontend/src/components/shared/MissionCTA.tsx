@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 /* ------------------------------------------------------------------ */
 /* Settings                                                            */
 /* ------------------------------------------------------------------ */
+
 const AUTOPLAY_MS = 6000;
 
 export type MissionActionTopic = "donate" | "campaign" | "volunteer";
@@ -30,6 +31,10 @@ interface ActionItem {
   alt: string;
 }
 
+/* ------------------------------------------------------------------ */
+/* Mission Actions                                                     */
+/* ------------------------------------------------------------------ */
+
 const ACTIONS: ActionItem[] = [
   {
     id: "donate",
@@ -40,7 +45,7 @@ const ACTIONS: ActionItem[] = [
       "Equip classrooms across Nepal with coding tools, robotics kits, and hands-on STEM materials.",
     cta: "Donate now",
     href: "/donate",
-    image: "/images/why/volunteer your skill.jpg",
+    image: "/images/why/Volunteer%20your%20skill.jpg",
     alt: "Students building robotics projects together in a classroom",
   },
   {
@@ -52,7 +57,7 @@ const ACTIONS: ActionItem[] = [
       "Bring your friends, classmates, or team together to fund hardware and workshops for local schools.",
     cta: "Start a campaign",
     href: "/contact?topic=campaign",
-    image: "/images/why/start a tech drive.jpg",
+    image: "/images/why/Start%20a%20tech%20drive.jpg",
     alt: "Community members packing laptops and STEM workbooks for a school tech drive",
   },
   {
@@ -71,6 +76,10 @@ const ACTIONS: ActionItem[] = [
 
 const TOTAL = String(ACTIONS.length).padStart(2, "0");
 
+/* ------------------------------------------------------------------ */
+/* Animation Helpers                                                   */
+/* ------------------------------------------------------------------ */
+
 const rvClass = (on: boolean) =>
   cn(
     "transition-all duration-500 ease-out",
@@ -81,14 +90,24 @@ const rvStyle = (on: boolean, ms: number) => ({
   transitionDelay: on ? `${ms}ms` : "0ms",
 });
 
+/* ------------------------------------------------------------------ */
+/* Props                                                               */
+/* ------------------------------------------------------------------ */
+
 interface MissionCTAProps {
   onSelectAction?: (topic: MissionActionTopic) => void;
 }
 
+/* ------------------------------------------------------------------ */
+/* Component                                                           */
+/* ------------------------------------------------------------------ */
+
 export function MissionCTA({ onSelectAction }: MissionCTAProps = {}) {
   const reduce = useReducedMotion();
+
   const wrapRef = useRef<HTMLDivElement>(null);
   const inView = useInView(wrapRef, { margin: "-15% 0px" });
+
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [active, setActive] = useState(0);
@@ -104,7 +123,9 @@ export function MissionCTA({ onSelectAction }: MissionCTAProps = {}) {
   const autoOn = auto && !reduce;
   const paused = hover || !inView;
 
-  const goNext = () => setActive((a) => (a + 1) % ACTIONS.length);
+  const goNext = () => {
+    setActive((a) => (a + 1) % ACTIONS.length);
+  };
 
   const choose = (i: number) => {
     setActive(i);
@@ -113,6 +134,7 @@ export function MissionCTA({ onSelectAction }: MissionCTAProps = {}) {
 
   const hoverOpen = (i: number) => {
     if (hoverTimer.current) clearTimeout(hoverTimer.current);
+
     hoverTimer.current = setTimeout(() => setActive(i), 120);
   };
 
@@ -131,6 +153,7 @@ export function MissionCTA({ onSelectAction }: MissionCTAProps = {}) {
           from { transform: scaleX(0); }
           to   { transform: scaleX(1); }
         }
+
         .bato-cta-progress {
           animation: bato-cta-progress ${AUTOPLAY_MS}ms linear forwards;
         }
@@ -204,7 +227,7 @@ export function MissionCTA({ onSelectAction }: MissionCTAProps = {}) {
                       )}
                     />
 
-                    {/* Bottom gradient: text readability without a blue tint */}
+                    {/* Bottom gradient */}
                     <div className="absolute inset-x-0 bottom-0 h-[65%] bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
 
                     {/* Light overlay on closed panels */}
@@ -233,6 +256,7 @@ export function MissionCTA({ onSelectAction }: MissionCTAProps = {}) {
                         <span className="truncate font-display text-lg font-semibold leading-tight text-white lg:rotate-180 lg:overflow-visible lg:text-xl lg:tracking-wide lg:[writing-mode:vertical-rl]">
                           {item.title}
                         </span>
+
                         <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/75 lg:hidden">
                           {item.tag}
                         </span>
@@ -272,6 +296,7 @@ export function MissionCTA({ onSelectAction }: MissionCTAProps = {}) {
                         <span className="rounded-full bg-accent px-3.5 py-1.5 text-[10px] font-bold uppercase leading-none tracking-[0.16em] text-primary sm:text-[11px]">
                           {item.tag}
                         </span>
+
                         <span className="text-[11px] font-semibold tabular-nums tracking-[0.14em] text-white/75">
                           {item.step} / {TOTAL}
                         </span>
@@ -325,6 +350,7 @@ export function MissionCTA({ onSelectAction }: MissionCTAProps = {}) {
                           className="group/btn inline-flex h-12 items-center gap-3 rounded-full bg-accent pl-6 pr-2 text-sm font-bold tracking-wide text-primary shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary-dark"
                         >
                           {item.cta}
+
                           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white transition-transform duration-300 group-hover/btn:rotate-45">
                             <ArrowUpRight className="h-4 w-4" />
                           </span>
@@ -366,6 +392,7 @@ export function MissionCTA({ onSelectAction }: MissionCTAProps = {}) {
                       >
                         {item.step}
                       </span>
+
                       <span className="truncate">{item.title}</span>
                     </span>
 
