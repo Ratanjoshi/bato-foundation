@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
-import { PageHeader } from "@/components/shared/PageHeader";
 import { contactInfo } from "@/data/navigation";
 
 export const metadata = {
@@ -134,21 +133,44 @@ export default function PrivacyPolicyPage() {
 
   return (
     <main>
-      <PageHeader
-        title="Privacy Policy"
-        subtitle="Learn how BATO Foundation collects, uses, and protects your personal information when you visit our website, contact us, or donate."
-        crumb="Privacy Policy"
-      />
+      {/* Static Page Header */}
+      <section className="relative overflow-hidden bg-[#27283c] py-20 md:py-28">
+        <Container>
+          <div className="mx-auto max-w-4xl text-center">
+            <div className="mb-6 flex items-center justify-center gap-3 text-sm text-white/70">
+              <Link href="/" className="transition-colors hover:text-[#ec8a2c]">
+                Home
+              </Link>
 
+              <span>/</span>
+
+              <span className="text-[#ec8a2c]">Privacy Policy</span>
+            </div>
+
+            <h1 className="font-display text-4xl font-bold text-white md:text-6xl">
+              Privacy Policy
+            </h1>
+
+            <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-white/75 md:text-lg">
+              Learn how BATO Foundation collects, uses, and protects your
+              personal information when you visit our website, contact us, or
+              donate.
+            </p>
+          </div>
+        </Container>
+      </section>
+
+      {/* Privacy Policy Content */}
       <section className="bg-[#f8f9fa] py-16 md:py-24">
         <Container>
           <div className="grid gap-12 lg:grid-cols-[260px_1fr] lg:gap-16">
-            {/* Table of contents */}
+            {/* Table of Contents */}
             <aside className="hidden lg:block">
               <div className="sticky top-28 rounded-2xl bg-[#e7eaee] p-6">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary-dark/60">
                   On this page
                 </p>
+
                 <ol className="mt-4 space-y-2.5 text-sm">
                   {sections.map((s, i) => (
                     <li key={s.id}>
@@ -159,10 +181,12 @@ export default function PrivacyPolicyPage() {
                         <span className="tabular-nums text-accent">
                           {String(i + 1).padStart(2, "0")}
                         </span>
+
                         {s.title}
                       </a>
                     </li>
                   ))}
+
                   <li>
                     <a
                       href="#contact"
@@ -178,7 +202,7 @@ export default function PrivacyPolicyPage() {
               </div>
             </aside>
 
-            {/* Policy */}
+            {/* Policy Sections */}
             <div className="max-w-3xl">
               <p className="mb-8 inline-flex items-center rounded-full bg-primary-dark/5 px-4 py-1.5 text-xs font-medium text-primary-dark/70">
                 Last updated: {LAST_UPDATED}
@@ -194,12 +218,15 @@ export default function PrivacyPolicyPage() {
                     <span className="text-sm tabular-nums text-accent">
                       {String(i + 1).padStart(2, "0")}
                     </span>
+
                     {s.title}
                   </h2>
+
                   <div className="mt-4 space-y-4 leading-relaxed text-gray-600">
                     {s.body.map((p) => (
                       <p key={p}>{p}</p>
                     ))}
+
                     {s.list && (
                       <ul className="space-y-2 pl-1">
                         {s.list.map((item) => (
@@ -208,17 +235,19 @@ export default function PrivacyPolicyPage() {
                               aria-hidden="true"
                               className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
                             />
+
                             {item}
                           </li>
                         ))}
                       </ul>
                     )}
+
                     {s.after && <p>{s.after}</p>}
                   </div>
                 </section>
               ))}
 
-              {/* Contact */}
+              {/* Contact Section */}
               <section id="contact" className="scroll-mt-28 pt-8">
                 <h2 className="flex items-baseline gap-3 font-display text-2xl font-semibold text-primary-dark">
                   <span className="text-sm tabular-nums text-accent">
@@ -226,16 +255,19 @@ export default function PrivacyPolicyPage() {
                   </span>
                   Contact Us
                 </h2>
+
                 <p className="mt-4 leading-relaxed text-gray-600">
                   If you have questions about this Privacy Policy or want to
                   exercise your rights, please contact BATO Foundation.
                 </p>
+
                 <a
                   href={`mailto:${contactInfo.email}`}
                   className="mt-5 inline-flex items-center rounded-full bg-primary-dark px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-dark/85"
                 >
                   {contactInfo.email}
                 </a>
+
                 <p className="mt-6 text-sm text-gray-500">
                   See also our{" "}
                   <Link

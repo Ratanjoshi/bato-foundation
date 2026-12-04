@@ -91,7 +91,13 @@ export default async function ProgramDetail({
 
   return (
     <>
-      <PageHeader crumb={program.title} title={program.title} />
+      {/* Dynamic Program Banner - Same banner as Programs Page */}
+      <PageHeader
+        slug="program-banner"
+        crumb={program.title}
+        fallbackTitle="Our Programs"
+        fallbackDescription="Explore our programs and discover how we are creating opportunities through technology and education."
+      />
 
       <Section>
         <Container>
@@ -166,7 +172,7 @@ export default async function ProgramDetail({
 
                 {/* ACTIONS */}
                 <div className="mt-8 space-y-3">
-                  <Button href="/donate" className="w-full">
+                  <Button href="/support-us" className="w-full">
                     Support This Programme
                   </Button>
 

@@ -1,8 +1,6 @@
 import Link from "next/link";
 
-import { PageHeader } from "@/components/shared/PageHeader";
 import { Container } from "@/components/ui/Container";
-
 import { contactInfo } from "@/data/navigation";
 
 export const metadata = {
@@ -104,12 +102,34 @@ const sections = [
 export default function TermsOfUsePage() {
   return (
     <main>
-      {/* PAGE HEADER */}
-      <PageHeader
-        title="Terms of Use"
-        subtitle="Please read these terms carefully. They explain how you can use the BATO Foundation website, our content, and our donation tools."
-        crumb="Terms of Use"
-      />
+      {/* STATIC PAGE HEADER */}
+      <section className="relative overflow-hidden bg-[#27283c] py-20 md:py-28">
+        <Container>
+          <div className="mx-auto max-w-4xl text-center">
+            {/* Breadcrumb */}
+            <div className="mb-6 flex items-center justify-center gap-3 text-sm text-white/70">
+              <Link href="/" className="transition-colors hover:text-[#ec8a2c]">
+                Home
+              </Link>
+
+              <span>/</span>
+
+              <span className="text-[#ec8a2c]">Terms of Use</span>
+            </div>
+
+            {/* Title */}
+            <h1 className="font-display text-4xl font-bold text-white md:text-6xl">
+              Terms of Use
+            </h1>
+
+            {/* Description */}
+            <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-white/75 md:text-lg">
+              Please read these terms carefully. They explain how you can use
+              the BATO Foundation website, our content, and our donation tools.
+            </p>
+          </div>
+        </Container>
+      </section>
 
       {/* LAST UPDATED */}
       <div className="bg-[#f8f9fa]">
