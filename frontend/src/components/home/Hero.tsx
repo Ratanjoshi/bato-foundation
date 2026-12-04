@@ -15,31 +15,40 @@ import { SmartImage } from "@/components/ui/SmartImage";
 import { cn } from "@/lib/utils";
 import { DEFAULT_HERO, type HeroContent } from "@/lib/api/banner";
 
-/* ------------------------------------------------------------------ */
-/* Animation config                                                    */
-/* ------------------------------------------------------------------ */
+/* -------------------------------------------------------
+   ANIMATION CONFIG
+------------------------------------------------------- */
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 const container: Variants = {
   hidden: {},
   show: {
-    transition: { staggerChildren: 0.14, delayChildren: 0.3 },
+    transition: {
+      staggerChildren: 0.14,
+      delayChildren: 0.3,
+    },
   },
 };
 
 const item: Variants = {
-  hidden: { opacity: 0, y: 28 },
+  hidden: {
+    opacity: 0,
+    y: 28,
+  },
   show: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.8, ease: EASE },
+    transition: {
+      duration: 0.8,
+      ease: EASE,
+    },
   },
 };
 
-/* ------------------------------------------------------------------ */
-/* Hero                                                                */
-/* ------------------------------------------------------------------ */
+/* -------------------------------------------------------
+   HERO COMPONENT
+------------------------------------------------------- */
 
 interface HeroProps {
   content?: HeroContent;
@@ -54,12 +63,16 @@ export function Hero({ content = DEFAULT_HERO }: HeroProps) {
     offset: ["start start", "end start"],
   });
 
-  /* Subtle parallax on background image */
+  // Background parallax
   const bgY = useTransform(scrollYProgress, [0, 1], ["0%", "20%"]);
+
   const smoothBgY = useSpring(bgY, {
     stiffness: 80,
     damping: 30,
   });
+
+  // Scroll indicator fade
+  const scrollOpacity = useTransform(scrollYProgress, [0, 0.15], [1, 0]);
 
   return (
     <section
@@ -68,15 +81,17 @@ export function Hero({ content = DEFAULT_HERO }: HeroProps) {
       aria-label="Hero banner"
       className="relative isolate flex min-h-[100svh] w-full flex-col items-center justify-center overflow-hidden"
     >
-      {/* Background image with parallax */}
+      {/* Background image */}
       <motion.div
         aria-hidden="true"
-        style={{ y: reduce ? 0 : smoothBgY }}
+        style={{
+          y: reduce ? 0 : smoothBgY,
+        }}
         className="absolute inset-0 -z-20 scale-110"
       >
         <SmartImage
           src={content.image}
-          alt=""
+          alt={content.imageAlt}
           fill
           priority
           sizes="100vw"
@@ -84,20 +99,20 @@ export function Hero({ content = DEFAULT_HERO }: HeroProps) {
         />
       </motion.div>
 
-      {/* Dark gradient overlay */}
+      {/* Dark overlay */}
       <div
         aria-hidden="true"
         className="absolute inset-0 -z-10 bg-gradient-to-b from-black/60 via-black/35 to-black/70"
       />
 
-      {/* Centre content */}
+      {/* Hero content */}
       <motion.div
         className="relative z-10 mx-auto flex max-w-5xl flex-col items-center px-6 py-24 text-center md:py-32"
         variants={container}
         initial={reduce ? false : "hidden"}
         animate="show"
       >
-        {/* Eyebrow label */}
+        {/* Eyebrow */}
         <motion.p
           variants={item}
           className="mb-6 font-sans text-base font-bold tracking-[0.18em] text-[#ec8a2c] uppercase sm:text-lg md:text-xl"
@@ -105,7 +120,7 @@ export function Hero({ content = DEFAULT_HERO }: HeroProps) {
           Bato Foundation
         </motion.p>
 
-        {/* Main headline */}
+        {/* Dynamic heading from backend */}
         <motion.h1
           variants={item}
           className={cn(
@@ -113,12 +128,17 @@ export function Hero({ content = DEFAULT_HERO }: HeroProps) {
             "sm:text-[3.5rem] lg:text-[4.5rem] xl:text-[5rem]",
           )}
         >
-          Building a Future
-          <br />
-          Through Technology.
+          {content.headingTop && (
+            <>
+              {content.headingTop}
+              <br />
+            </>
+          )}
+
+          {content.headingBottom}
         </motion.h1>
 
-        {/* Description */}
+        {/* Dynamic description */}
         <motion.p
           variants={item}
           className="mt-7 max-w-[42rem] text-base leading-7 text-white/85 sm:text-[1.0625rem] sm:leading-[1.8]"
@@ -126,38 +146,44 @@ export function Hero({ content = DEFAULT_HERO }: HeroProps) {
           {content.description}
         </motion.p>
 
-        {/* CTA buttons */}
-        <motion.div
-          variants={item}
-          className="mt-10 flex flex-col items-center gap-3 sm:flex-row sm:gap-4"
-        >
-          {/* Primary — Orange Support Our Mission button */}
-          <Link
-            href={content.primaryButton.href}
-            className={cn(
-              "inline-flex h-14 items-center justify-center gap-2 px-9",
-              "rounded-md bg-[#ec8a2c] text-sm font-bold tracking-wide text-white",
-              "shadow-lg shadow-[#ec8a2c]/20",
-              "transition-all duration-300 hover:-translate-y-1 hover:bg-[#d9771f] hover:shadow-xl hover:shadow-[#ec8a2c]/30",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ec8a2c] focus-visible:ring-offset-2 focus-visible:ring-offset-black/40",
-            )}
+        {/* Optional CTA buttons */}
+        {(content.primaryButton || content.secondaryButton) && (
+          <motion.div
+            variants={item}
+            className="mt-10 flex flex-col items-center gap-3 sm:flex-row sm:gap-4"
           >
-            {content.primaryButton.label}
-          </Link>
+            {/* Primary button */}
+            {content.primaryButton && (
+              <Link
+                href={content.primaryButton.href}
+                className={cn(
+                  "inline-flex h-14 items-center justify-center gap-2 px-9",
+                  "rounded-md bg-[#ec8a2c] text-sm font-bold tracking-wide text-white",
+                  "shadow-lg shadow-[#ec8a2c]/20",
+                  "transition-all duration-300 hover:-translate-y-1 hover:bg-[#d9771f] hover:shadow-xl hover:shadow-[#ec8a2c]/30",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ec8a2c] focus-visible:ring-offset-2 focus-visible:ring-offset-black/40",
+                )}
+              >
+                {content.primaryButton.label}
+              </Link>
+            )}
 
-          {/* Secondary — outlined white */}
-          <Link
-            href={content.secondaryButton.href}
-            className={cn(
-              "inline-flex h-14 items-center justify-center gap-2 px-9",
-              "rounded-md border border-white/70 bg-transparent text-sm font-bold tracking-wide text-white",
-              "transition-all duration-300 hover:-translate-y-1 hover:border-[#ec8a2c] hover:bg-[#ec8a2c]/10",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black/40",
+            {/* Secondary button */}
+            {content.secondaryButton && (
+              <Link
+                href={content.secondaryButton.href}
+                className={cn(
+                  "inline-flex h-14 items-center justify-center gap-2 px-9",
+                  "rounded-md border border-white/70 bg-transparent text-sm font-bold tracking-wide text-white",
+                  "transition-all duration-300 hover:-translate-y-1 hover:border-[#ec8a2c] hover:bg-[#ec8a2c]/10",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black/40",
+                )}
+              >
+                {content.secondaryButton.label}
+              </Link>
             )}
-          >
-            {content.secondaryButton.label}
-          </Link>
-        </motion.div>
+          </motion.div>
+        )}
       </motion.div>
 
       {/* Scroll hint */}
@@ -165,7 +191,7 @@ export function Hero({ content = DEFAULT_HERO }: HeroProps) {
         aria-hidden="true"
         className="absolute bottom-8 left-1/2 -translate-x-1/2"
         style={{
-          opacity: useTransform(scrollYProgress, [0, 0.15], [1, 0]),
+          opacity: scrollOpacity,
         }}
       >
         <motion.div

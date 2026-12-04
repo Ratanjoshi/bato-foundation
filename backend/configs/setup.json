@@ -57,6 +57,111 @@
           "secondaryButtonUrl": ""
         }
       ]
+    },
+    {
+      "id": "168",
+      "name": "About Banner",
+      "slug": "about-banner",
+      "responsiveSettings": "",
+      "sliderSettings": "",
+      "bannerItems": [
+        {
+          "id": "268",
+          "bannerId": "168",
+          "image": "/test",
+          "caption": "Banner",
+          "title": "Tech Nirvana",
+          "subTitle": "Teach Nirvana",
+          "primaryButton": "",
+          "primaryButtonUrl": "",
+          "secondaryButton": "",
+          "secondaryButtonUrl": ""
+        }
+      ]
+    },
+    {
+      "id": "169",
+      "name": "Program Banner",
+      "slug": "program-banner",
+      "responsiveSettings": "",
+      "sliderSettings": "",
+      "bannerItems": [
+        {
+          "id": "269",
+          "bannerId": "169",
+          "image": "/test",
+          "caption": "Banner",
+          "title": "Tech Nirvana",
+          "subTitle": "Teach Nirvana",
+          "primaryButton": "",
+          "primaryButtonUrl": "",
+          "secondaryButton": "",
+          "secondaryButtonUrl": ""
+        }
+      ]
+    },
+    {
+      "id": "168",
+      "name": "About Banner",
+      "slug": "about-banner",
+      "responsiveSettings": "",
+      "sliderSettings": "",
+      "bannerItems": [
+        {
+          "id": "268",
+          "bannerId": "168",
+          "image": "/test",
+          "caption": "Banner",
+          "title": "Tech Nirvana",
+          "subTitle": "Teach Nirvana",
+          "primaryButton": "",
+          "primaryButtonUrl": "",
+          "secondaryButton": "",
+          "secondaryButtonUrl": ""
+        }
+      ]
+    },
+    {
+      "id": "170",
+      "name": "Contact Banner",
+      "slug": "contact-banner",
+      "responsiveSettings": "",
+      "sliderSettings": "",
+      "bannerItems": [
+        {
+          "id": "270",
+          "bannerId": "170",
+          "image": "/test",
+          "caption": "Banner",
+          "title": "Tech Nirvana",
+          "subTitle": "Teach Nirvana",
+          "primaryButton": "",
+          "primaryButtonUrl": "",
+          "secondaryButton": "",
+          "secondaryButtonUrl": ""
+        }
+      ]
+    },
+    {
+      "id": "171",
+      "name": "Support Banner",
+      "slug": "support-banner",
+      "responsiveSettings": "",
+      "sliderSettings": "",
+      "bannerItems": [
+        {
+          "id": "271",
+          "bannerId": "171",
+          "image": "/test",
+          "caption": "Banner",
+          "title": "Tech Nirvana",
+          "subTitle": "Teach Nirvana",
+          "primaryButton": "",
+          "primaryButtonUrl": "",
+          "secondaryButton": "",
+          "secondaryButtonUrl": ""
+        }
+      ]
     }
   ],
   "users": [

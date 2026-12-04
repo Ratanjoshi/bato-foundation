@@ -3,17 +3,25 @@
 import { motion, useReducedMotion } from "framer-motion";
 
 interface TextRevealProps {
-  text: string;
+  text?: string | null;
   className?: string;
   delay?: number;
 }
 
 export function TextReveal({ text, className, delay = 0 }: TextRevealProps) {
   const reduce = useReducedMotion();
-  const words = text.split(" ");
+
+  // Prevent errors when text is missing
+  const safeText = text?.trim() || "";
+
+  if (!safeText) {
+    return null;
+  }
+
+  const words = safeText.split(/\s+/);
 
   if (reduce) {
-    return <span className={className}>{text}</span>;
+    return <span className={className}>{safeText}</span>;
   }
 
   return (
@@ -42,6 +50,7 @@ export function TextReveal({ text, className, delay = 0 }: TextRevealProps) {
           >
             {word}
           </motion.span>
+
           {i < words.length - 1 && "\u00A0"}
         </span>
       ))}

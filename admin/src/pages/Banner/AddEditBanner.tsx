@@ -2,7 +2,15 @@ import Input from "@/components/Input";
 import { useNavigate, useParams } from "react-router-dom";
 import { z } from "zod";
 import { BannerSchema } from "./schema";
-import { Controller, useFieldArray, useForm } from "react-hook-form";
+import {
+  Controller,
+  Control,
+  FieldErrors,
+  UseFormGetValues,
+  UseFormSetValue,
+  useFieldArray,
+  useForm,
+} from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Button from "@/components/Button";
 import { useSingleImageHandler } from "@/hooks/useImageHandler";
@@ -57,7 +65,16 @@ export default function AddEditBanner() {
 
   const handleAddNewButton = (event: React.FormEvent) => {
     event.preventDefault();
-    append({ image: "", caption: "", subTitle: "", title: "" });
+    append({
+      image: "",
+      caption: "",
+      subTitle: "",
+      title: "",
+      primaryButton: "",
+      primaryButtonUrl: "",
+      secondaryButton: "",
+      secondaryButtonUrl: "",
+    });
   };
 
   const onSubmit = async (data: BannerFormType) => {
@@ -135,6 +152,16 @@ export default function AddEditBanner() {
   );
 }
 
+type SlidesInputComponentProps = {
+  getValues: UseFormGetValues<BannerFormType>;
+  setValue: UseFormSetValue<BannerFormType>;
+  title: string;
+  index: number;
+  remove: (index: number) => void;
+  control: Control<BannerFormType>;
+  errors: FieldErrors<BannerFormType>;
+};
+
 function SlidesInputComponent({
   getValues,
   setValue,
@@ -143,7 +170,7 @@ function SlidesInputComponent({
   remove,
   control,
   errors,
-}) {
+}: SlidesInputComponentProps) {
   const {
     imageUrl,
     handleConfirmImage,
@@ -168,6 +195,8 @@ function SlidesInputComponent({
           Remove
         </button>
       </div>
+
+      {/* Image, caption, title, subtitle */}
       <div className="py-[1rem] px-[2rem] grid grid-cols-1 md:grid-cols-2">
         <div className="space-y-[1rem] ">
           <div className="relative flex flex-col items-start w-[20rem] ">
@@ -192,6 +221,7 @@ function SlidesInputComponent({
             render={({ field }) => (
               <Input
                 {...field}
+                value={field.value ?? ""}
                 label="Caption"
                 className="w-full md:w-1/2"
                 placeholder="Enter Caption"
@@ -207,6 +237,7 @@ function SlidesInputComponent({
             render={({ field }) => (
               <Input
                 {...field}
+                value={field.value ?? ""}
                 label="Title"
                 placeholder="Enter title"
                 error={errors.bannerItems?.[index]?.title?.message}
@@ -219,6 +250,7 @@ function SlidesInputComponent({
             render={({ field }) => (
               <TextArea
                 {...field}
+                value={field.value ?? ""}
                 label="Sub Title"
                 placeholder="Enter sub Title"
                 error={errors.bannerItems?.[index]?.subTitle?.message}
@@ -226,6 +258,62 @@ function SlidesInputComponent({
             )}
           />
         </div>
+      </div>
+
+      {/* Primary and secondary buttons */}
+      <div className="py-[1rem] px-[2rem] grid grid-cols-1 md:grid-cols-2 gap-[1rem]">
+        <Controller
+          name={`bannerItems.${index}.primaryButton`}
+          control={control}
+          render={({ field }) => (
+            <Input
+              {...field}
+              value={field.value ?? ""}
+              label="Primary Button Text"
+              placeholder="e.g. Get Started"
+              error={errors.bannerItems?.[index]?.primaryButton?.message}
+            />
+          )}
+        />
+        <Controller
+          name={`bannerItems.${index}.primaryButtonUrl`}
+          control={control}
+          render={({ field }) => (
+            <Input
+              {...field}
+              value={field.value ?? ""}
+              label="Primary Button URL"
+              placeholder="https://..."
+              error={errors.bannerItems?.[index]?.primaryButtonUrl?.message}
+            />
+          )}
+        />
+        <Controller
+          name={`bannerItems.${index}.secondaryButton`}
+          control={control}
+          render={({ field }) => (
+            <Input
+              {...field}
+              value={field.value ?? ""}
+              label="Secondary Button Text"
+              placeholder="e.g. Learn More"
+              error={errors.bannerItems?.[index]?.secondaryButton?.message}
+            />
+          )}
+        />
+        <Controller
+          name={`bannerItems.${index}.secondaryButtonUrl`}
+          control={control}
+          render={({ field }) => (
+            <Input
+              {...field}
+              value={field.value ?? ""}
+              label="Secondary Button URL"
+              placeholder="https://..."
+              error={errors.bannerItems?.[index]?.secondaryButtonUrl?.message}
+            />
+          )}
+        />
       </div>
     </div>
   );

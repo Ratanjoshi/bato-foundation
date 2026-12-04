@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+
 import { PageHeader } from "@/components/shared/PageHeader";
 import { DonationWhy } from "@/components/donate/DonationWhy";
 import { DonationGallery } from "@/components/donate/DonationGallery";
@@ -7,20 +8,21 @@ import { SupportingOrganizations } from "@/components/donate/SupportingOrganizat
 import { DonationFormSection } from "@/components/donate/DonationFormSection";
 
 export const metadata: Metadata = {
-  title: "Support Our Mission",
+  title: "Support Us | BATO Foundation",
   description:
-    "Donate to BATO Foundation and help bring technology, robotics and STEM education to communities across Nepal.",
+    "Support BATO Foundation and help bring technology, robotics and STEM education to communities across Nepal.",
 };
 
-export default function DonatePage() {
+export default function SupportUsPage() {
   return (
     <>
       <PageHeader
-        crumb="support us"
-        title="Support Our Mission"
-        subtitle="Your gift builds the road between talent and technology."
-        image="/images/gallery/header/donate.jpg"
+        slug="support-banner"
+        crumb="Support Us"
+        fallbackTitle="Support Our Mission"
+        fallbackDescription="Your gift builds the road between talent and technology."
       />
+
       <DonationWhy />
       <DonationGallery />
       <DonationUsage />

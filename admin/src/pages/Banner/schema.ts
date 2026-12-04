@@ -1,14 +1,29 @@
 import { z } from "zod";
 
+const optionalUrl = z
+  .string()
+  .url("Enter a valid URL")
+  .or(z.literal(""))
+  .nullable()
+  .optional();
+
+export const BannerItemSchema = z.object({
+  image: z.string().min(1, "Image is required"),
+
+  caption: z.string().nullable().optional(),
+  title: z.string().nullable().optional(),
+  subTitle: z.string().nullable().optional(),
+
+  // Optional primary button
+  primaryButton: z.string().nullable().optional(),
+  primaryButtonUrl: optionalUrl,
+
+  // Optional secondary button
+  secondaryButton: z.string().nullable().optional(),
+  secondaryButtonUrl: optionalUrl,
+});
+
 export const BannerSchema = z.object({
-  name: z.string().min(1, "Name is Required"),
-  video_url: z.string().nullable().optional(),
-  bannerItems: z.array(
-    z.object({
-      image: z.string().min(1, "Image is Required"),
-      caption: z.string().optional(),
-      title: z.string().min(1, "Title is Required"),
-      subTitle: z.string().min(1, "Sub Title is Required"),
-    }),
-  ),
+  name: z.string().nullable().optional(),
+  bannerItems: z.array(BannerItemSchema),
 });

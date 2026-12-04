@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -39,6 +45,10 @@ const IMAGE_BASE = (
 ).replace(/\/+$/, "");
 
 const PLACEHOLDER_IMAGE = "/images/what-we-do/placeholder.jpg";
+
+// Where the "current" section is decided: a section becomes active once its
+// top edge passes this fraction of the viewport height (0 = top, 1 = bottom).
+const REFERENCE_LINE = 0.4;
 
 /* ------------------------------------------------------------------ */
 /*  Fallback — used while loading or if the API fails                  */
@@ -176,7 +186,7 @@ function Programme({
           <h2 className="text-3xl font-semibold leading-tight tracking-tight text-[#1A2747] sm:text-4xl">
             {item.title}
           </h2>
-          <p className="mt-5 text-base leading-relaxed text-[#27283c]/75">
+          <p className="mt-5 text-base leading-relaxed text-[#27283c]/75 sm:text-lg">
             {item.description}
           </p>
           {item.highlights.length > 0 && (
@@ -184,7 +194,7 @@ function Programme({
               {item.highlights.map((point) => (
                 <li
                   key={point}
-                  className="flex items-center gap-3 py-3.5 text-sm font-medium text-[#1A2747] sm:text-base"
+                  className="flex items-center gap-3 py-4 text-base font-medium text-[#1A2747] sm:text-lg"
                 >
                   <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#ec8a2c]" />
                   {point}
@@ -206,6 +216,9 @@ export function WhatWeDo() {
   const [items, setItems] = useState<WhatWeDoItem[]>(FALLBACK);
   const [active, setActive] = useState<string>(FALLBACK[0].id);
 
+  const indicatorRef = useRef<HTMLSpanElement>(null);
+  const linkRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+
   // Fetch from the backend; keep the fallback if the request fails or is empty
   useEffect(() => {
     let cancelled = false;
@@ -223,33 +236,121 @@ export function WhatWeDo() {
     };
   }, []);
 
-  // Highlight the sidebar item for the section in view
+  // Scroll-driven yellow indicator.
+  // It moves from one area to the next as the page scrolls, and eases
+  // toward its target every frame so it never jumps.
   useEffect(() => {
-    const nodes = items
-      .map((item) => document.getElementById(item.id))
-      .filter((node): node is HTMLElement => node !== null);
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        const id = visible[0]?.target.id;
-        if (id) setActive(id);
-      },
-      { rootMargin: "-18% 0px -50% 0px", threshold: [0, 0.25, 0.5] },
-    );
+    // What is drawn right now, and where it should end up
+    const current = { top: 0, height: 0 };
+    const target = { top: 0, height: 0 };
+    let initialized = false;
+    let frame: number | null = null;
 
-    nodes.forEach((node) => observer.observe(node));
-    return () => observer.disconnect();
+    const tick = () => {
+      if (reduceMotion.matches) {
+        current.top = target.top;
+        current.height = target.height;
+      } else {
+        // Ease 18% of the remaining distance each frame
+        current.top += (target.top - current.top) * 0.18;
+        current.height += (target.height - current.height) * 0.18;
+      }
+
+      const indicator = indicatorRef.current;
+      if (indicator) {
+        indicator.style.transform = `translateY(${current.top}px)`;
+        indicator.style.height = `${current.height}px`;
+      }
+
+      const settled =
+        Math.abs(target.top - current.top) < 0.1 &&
+        Math.abs(target.height - current.height) < 0.1;
+      frame = settled ? null : requestAnimationFrame(tick);
+    };
+
+    const requestTick = () => {
+      if (frame === null) frame = requestAnimationFrame(tick);
+    };
+
+    const update = () => {
+      const links = linkRefs.current;
+      const last = items.length - 1;
+      const line = window.innerHeight * REFERENCE_LINE;
+
+      const tops = items.map((item) => {
+        const el = document.getElementById(item.id);
+        return el ? el.getBoundingClientRect().top : Infinity;
+      });
+
+      // Index of the last section whose top has passed the reference line
+      let index = -1;
+      for (let i = 0; i < tops.length; i++) {
+        if (tops[i] <= line) index = i;
+      }
+
+      // How far we are between section `from` and the next one (0 to 1)
+      const from = Math.max(index, 0);
+      let frac = 0;
+      if (index >= 0 && index < last) {
+        const span = tops[index + 1] - tops[index];
+        frac =
+          span > 0 ? Math.min(Math.max((line - tops[index]) / span, 0), 1) : 1;
+      }
+
+      const a = links[from];
+      const b = links[Math.min(from + 1, last)];
+      if (!a || !b) return;
+
+      // Interpolate the bar between the two links' positions
+      target.top = a.offsetTop + (b.offsetTop - a.offsetTop) * frac;
+      target.height = a.offsetHeight + (b.offsetHeight - a.offsetHeight) * frac;
+
+      // Snap on the first measurement so it doesn't slide in from the top
+      if (!initialized) {
+        current.top = target.top;
+        current.height = target.height;
+        initialized = true;
+      }
+
+      // Highlight the text of whichever link the bar is closest to
+      const nearest = Math.min(Math.round(from + frac), last);
+      setActive(items[nearest].id);
+
+      requestTick();
+    };
+
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      if (frame !== null) cancelAnimationFrame(frame);
+    };
   }, [items]);
 
   const currentActive = items.some((item) => item.id === active)
     ? active
     : items[0].id;
 
+  // Smooth-scroll to a section when an area is clicked
+  const scrollToSection = (
+    event: MouseEvent<HTMLAnchorElement>,
+    id: string,
+  ) => {
+    event.preventDefault();
+    const target = document.getElementById(id);
+    if (!target) return;
+    setActive(id);
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.history.replaceState(null, "", `#${id}`);
+  };
+
   return (
-    <main className="min-h-screen scroll-smooth bg-[#f8f9fa] text-[#27283c]">
+    <main className="min-h-screen bg-[#f8f9fa] text-[#27283c]">
       <header className="mx-auto max-w-6xl px-5 pb-12 pt-28 sm:px-8 sm:pt-32 lg:px-10">
         <Eyebrow>What we do</Eyebrow>
 
@@ -266,12 +367,18 @@ export function WhatWeDo() {
           </p>
         </div>
 
+        {/* Mobile / tablet pill navigation */}
         <nav className="-mx-5 mt-10 flex gap-2 overflow-x-auto px-5 pb-1 sm:-mx-8 sm:px-8 lg:hidden">
           {items.map((item) => (
             <a
               key={item.id}
               href={`#${item.id}`}
-              className="whitespace-nowrap rounded-full bg-[#e7eaee] px-4 py-2 text-sm font-medium text-[#1A2747] transition-colors hover:bg-[#ec8a2c]/15"
+              onClick={(e) => scrollToSection(e, item.id)}
+              className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors duration-500 motion-reduce:transition-none ${
+                currentActive === item.id
+                  ? "bg-[#ec8a2c] text-[#1A2747]"
+                  : "bg-[#e7eaee] text-[#1A2747] hover:bg-[#ec8a2c]/15"
+              }`}
             >
               {item.title}
             </a>
@@ -280,29 +387,50 @@ export function WhatWeDo() {
       </header>
 
       <div className="mx-auto flex max-w-6xl px-5 pb-24 sm:px-8 lg:gap-16 lg:px-10">
-        <aside className="sticky top-32 hidden w-56 shrink-0 self-start lg:block">
-          <p className="pb-4 text-xs font-semibold uppercase tracking-[0.2em] text-[#27283c]/50">
-            Areas
-          </p>
-          <nav>
-            {items.map((item) => {
-              const isActive = currentActive === item.id;
-              return (
-                <a
-                  key={item.id}
-                  href={`#${item.id}`}
-                  onClick={() => setActive(item.id)}
-                  className={`block border-l-2 py-3 pl-5 text-sm font-medium leading-snug transition-colors ${
-                    isActive
-                      ? "border-[#ec8a2c] text-[#1A2747]"
-                      : "border-transparent text-[#27283c]/55 hover:text-[#1A2747]"
-                  }`}
-                >
-                  {item.title}
-                </a>
-              );
-            })}
-          </nav>
+        {/* Desktop sidebar: stretches to full height so the four areas
+            are spread evenly with no empty space below them */}
+        <aside className="hidden w-80 shrink-0 self-stretch lg:block xl:w-[28rem]">
+          <div className="sticky top-32 flex h-[calc(100vh-8rem)] flex-col">
+            <p className="pb-4 text-xs font-semibold uppercase tracking-[0.2em] text-[#27283c]/50">
+              Areas
+            </p>
+
+            <nav className="relative flex flex-1 flex-col justify-evenly">
+              {/* Static track line */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0 left-0 top-0 w-[3px] rounded-full bg-[#e7eaee]"
+              />
+
+              {/* Yellow indicator, positioned by the scroll handler above */}
+              <span
+                ref={indicatorRef}
+                aria-hidden="true"
+                className="pointer-events-none absolute left-0 top-0 w-[3px] rounded-full bg-[#ec8a2c] shadow-[0_0_10px_1px_rgba(236,138,44,0.5)] will-change-transform"
+              />
+
+              {items.map((item, index) => {
+                const isActive = currentActive === item.id;
+                return (
+                  <a
+                    key={item.id}
+                    ref={(el) => {
+                      linkRefs.current[index] = el;
+                    }}
+                    href={`#${item.id}`}
+                    onClick={(e) => scrollToSection(e, item.id)}
+                    className={`block py-6 pl-7 text-4xl font-semibold leading-snug transition-colors duration-500 ease-out motion-reduce:transition-none ${
+                      isActive
+                        ? "text-[#1A2747]"
+                        : "text-[#27283c]/55 hover:text-[#1A2747]"
+                    }`}
+                  >
+                    {item.title}
+                  </a>
+                );
+              })}
+            </nav>
+          </div>
         </aside>
 
         <div className="min-w-0 flex-1">

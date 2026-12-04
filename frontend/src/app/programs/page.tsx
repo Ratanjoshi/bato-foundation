@@ -12,10 +12,6 @@ import { getUltimateDream, resolveImageUrl } from "@/lib/api/ultimateDream";
 |--------------------------------------------------------------------------
 | Dynamic Rendering
 |--------------------------------------------------------------------------
-|
-| Fetch the latest Ultimate Dream content from the backend
-| whenever visitors open the Programs page.
-|
 */
 
 export const dynamic = "force-dynamic";
@@ -93,19 +89,24 @@ export default async function ProgramsPage() {
 
   return (
     <>
+      {/* Dynamic Programs Banner from Admin Panel */}
       <PageHeader
+        slug="program-banner"
         crumb="Programs"
-        title="Our Programs"
-        subtitle="Filter, search and explore the work we do across Nepal."
-        image="/images/gallery/header/program.jpg"
+        fallbackTitle="Our Programs"
+        fallbackDescription="Explore the work we do across Nepal through technology, education, and innovation."
       />
 
+      {/* Programs */}
       <ProgramExplorer />
 
+      {/* Besides Programs */}
       <BesidesPrograms />
 
+      {/* Ultimate Dream */}
       <UltimateDream data={ultimateDream} />
 
+      {/* Donation CTA */}
       <DonationCTA />
     </>
   );

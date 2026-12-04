@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+
 import { PageHeader } from "@/components/shared/PageHeader";
+
 import { Formation, FormationData } from "@/components/about/Formation";
 import { TimelineSection } from "@/components/about/TimelineSection";
 import { MissionVision } from "@/components/about/MissionVision";
 import { Leadership } from "@/components/about/Leadership";
 import { DirectorMessage } from "@/components/about/DirectorMessage";
+
 import { MissionCTA } from "@/components/shared/MissionCTA";
 import { DonationCTA } from "@/components/shared/DonationCTA";
 
@@ -21,7 +24,7 @@ const API_URL = (
 async function getFormationData(): Promise<FormationData | null> {
   try {
     const res = await fetch(`${API_URL}/formation`, {
-      next: { revalidate: 60 }, // Caches data for 60 seconds
+      next: { revalidate: 60 },
     });
 
     if (!res.ok) {
@@ -42,11 +45,12 @@ export default async function AboutPage() {
 
   return (
     <>
+      {/* Dynamic banner from Admin Panel */}
       <PageHeader
+        slug="about-banner"
         crumb="About"
-        title="About BATO Foundation"
-        subtitle="Building the road between talent and technology across Nepal."
-        image="/images/gallery/header/about.jpg"
+        fallbackTitle="About BATO Foundation"
+        fallbackDescription="Building the road between talent and technology across Nepal."
       />
 
       <div className="bg-white">
@@ -55,7 +59,6 @@ export default async function AboutPage() {
       </div>
 
       <MissionVision />
-
       <Leadership />
       <DirectorMessage />
       <MissionCTA />
