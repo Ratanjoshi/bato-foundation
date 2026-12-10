@@ -18,33 +18,50 @@ import { getTimeline, type TimelineItem } from "@/services/timeline-service";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
-// Backend origin.
-// Local: http://localhost:8080
-// Production: https://bato.yourshousing.com
+/* -------------------------------------------------------------------------- */
+/* Backend Image Configuration                                               */
+/* -------------------------------------------------------------------------- */
+
 const BACKEND_ORIGIN = (
-  process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8080"
+  process.env.NEXT_PUBLIC_IMAGE_BASE_URL ||
+  process.env.NEXT_PUBLIC_BACKEND_URL ||
+  "http://localhost:8080"
 ).replace(/\/+$/, "");
 
-// Convert backend image paths into usable image URLs.
+/* -------------------------------------------------------------------------- */
+/* Image URL Helper                                                           */
+/* -------------------------------------------------------------------------- */
+
 function getTimelineImageSrc(image: string): string {
   if (!image) return "";
 
-  // Already an absolute URL.
-  if (image.startsWith("http://") || image.startsWith("https://")) {
-    return image;
-  }
-
-  // Images stored in the frontend public folder.
+  // Keep frontend public-folder images unchanged.
   if (image.startsWith("/images/")) {
     return image;
   }
 
-  // Images uploaded and stored by the backend.
+  // Handle absolute image URLs.
+  if (image.startsWith("http://") || image.startsWith("https://")) {
+    try {
+      const url = new URL(image);
+
+      // Replace localhost with the configured backend origin.
+      if (url.hostname === "localhost" || url.hostname === "127.0.0.1") {
+        return `${BACKEND_ORIGIN}${url.pathname}${url.search}`;
+      }
+
+      return image;
+    } catch {
+      return "";
+    }
+  }
+
+  // Handle relative backend-uploaded image paths.
   return `${BACKEND_ORIGIN}/${image.replace(/^\/+/, "")}`;
 }
 
 /* -------------------------------------------------------------------------- */
-/* Reusable pieces                                                            */
+/* Reusable State Components                                                  */
 /* -------------------------------------------------------------------------- */
 
 function StatePanel({ children }: { children: React.ReactNode }) {
@@ -77,6 +94,10 @@ function TimelineSkeleton() {
   );
 }
 
+/* -------------------------------------------------------------------------- */
+/* Timeline Entry                                                             */
+/* -------------------------------------------------------------------------- */
+
 type EntryProps = {
   item: TimelineItem;
   index: number;
@@ -101,13 +122,13 @@ function TimelineEntry({
   const imageCol = imageLeft ? "lg:col-start-1" : "lg:col-start-2";
   const textCol = imageLeft ? "lg:col-start-2" : "lg:col-start-1";
 
-  // Per-entry scroll progress drives the image motion.
+  // Per-entry scroll progress drives image motion.
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start end", "end start"],
   });
 
-  // Frame drifts up slightly; the photo inside moves the opposite way.
+  // Frame drifts up slightly; photo inside moves in the opposite direction.
   const frameY = useTransform(
     scrollYProgress,
     [0, 1],
