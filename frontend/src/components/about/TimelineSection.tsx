@@ -18,11 +18,17 @@ import { getTimeline, type TimelineItem } from "@/services/timeline-service";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
-const BACKEND_ORIGIN =
-  process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8080";
+// Backend origin.
+// Local: http://localhost:8080
+// Production: https://bato.yourshousing.com
+const BACKEND_ORIGIN = (
+  process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8080"
+).replace(/\/+$/, "");
 
 // Convert backend image paths into usable image URLs.
 function getTimelineImageSrc(image: string): string {
+  if (!image) return "";
+
   // Already an absolute URL.
   if (image.startsWith("http://") || image.startsWith("https://")) {
     return image;
@@ -38,7 +44,7 @@ function getTimelineImageSrc(image: string): string {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Reusable pieces                                                           */
+/* Reusable pieces                                                            */
 /* -------------------------------------------------------------------------- */
 
 function StatePanel({ children }: { children: React.ReactNode }) {
@@ -58,6 +64,7 @@ function TimelineSkeleton() {
           className="grid animate-pulse gap-8 pl-12 lg:grid-cols-2 lg:gap-24 lg:pl-0"
         >
           <div className="aspect-[4/3] rounded-3xl bg-primary/10" />
+
           <div className="space-y-4 self-center">
             <div className="h-14 w-32 rounded bg-primary/10" />
             <div className="h-6 w-2/3 rounded bg-primary/10" />
@@ -106,6 +113,7 @@ function TimelineEntry({
     [0, 1],
     reduceMotion ? [0, 0] : [32, -32],
   );
+
   const photoY = useTransform(
     scrollYProgress,
     [0, 1],
@@ -133,7 +141,7 @@ function TimelineEntry({
         />
       </span>
 
-      {/* Image: slides in from its side and drifts while scrolling */}
+      {/* Timeline image */}
       {item.image && (
         <motion.div
           style={{ y: frameY }}
@@ -145,7 +153,10 @@ function TimelineEntry({
             }
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true, amount: 0.25 }}
-            transition={{ duration: reduceMotion ? 0 : 0.9, ease }}
+            transition={{
+              duration: reduceMotion ? 0 : 0.9,
+              ease,
+            }}
             className="group relative isolate"
           >
             {/* Offset backdrop */}
@@ -181,12 +192,16 @@ function TimelineEntry({
         </motion.div>
       )}
 
-      {/* Story: slides in from the opposite side */}
+      {/* Timeline story */}
       <motion.div
         initial={reduceMotion ? false : { opacity: 0, x: imageLeft ? 40 : -40 }}
         whileInView={{ opacity: 1, x: 0 }}
         viewport={{ once: true, amount: 0.3 }}
-        transition={{ duration: reduceMotion ? 0 : 0.9, delay: 0.12, ease }}
+        transition={{
+          duration: reduceMotion ? 0 : 0.9,
+          delay: 0.12,
+          ease,
+        }}
         className={`${textCol} lg:row-start-1 lg:self-center`}
       >
         <p
@@ -217,7 +232,7 @@ function TimelineEntry({
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Section                                                                   */
+/* Timeline Section                                                           */
 /* -------------------------------------------------------------------------- */
 
 export function TimelineSection() {
@@ -265,7 +280,7 @@ export function TimelineSection() {
     };
   }, [attempt]);
 
-  // Scroll-linked fill for the spine. The wrapper is always mounted.
+  // Scroll-linked fill for the timeline spine.
   const { scrollYProgress } = useScroll({
     target: listWrapRef,
     offset: ["start 70%", "end 60%"],
@@ -309,6 +324,7 @@ export function TimelineSection() {
           {!loading && error && (
             <StatePanel>
               <p className="text-sm text-primary/70">{error}</p>
+
               <button
                 type="button"
                 onClick={() => setAttempt((n) => n + 1)}

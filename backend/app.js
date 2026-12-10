@@ -17,16 +17,14 @@ const session = require("express-session");
 const morgan = require("morgan");
 const fs = require("fs");
 
-//path
+// path
 const messageConstants = require("./constants/message-constant");
 const setupPath = require("./configs/setup");
 const { Sequelize } = require("./models");
 const logger = require("./configs/logger");
 const { apiRateLimiter } = require("./utils/loginRateLimit");
 
-// const { apiRateLimiter } = require("./utils/loginRateLimit");
-
-//websocket
+// websocket
 const { initWebSocket } = require("./websocket");
 const { sendNotification } = require("./helpers/send-notification");
 const { authenticate } = require("passport");
@@ -38,6 +36,43 @@ const baseUrl = "";
 const app = express();
 const server = require("http").createServer(app);
 
+// Allowed frontend origins
+const allowedOrigins = [
+  "https://bato.yourshousing.com",
+  "https://bato-foundation.vercel.app",
+  "http://localhost:2004",
+];
+
+// General CORS configuration
+app.use(
+  cors({
+    origin: function (origin, callback) {
+      // Allow requests without an origin (curl, mobile apps, etc.)
+      if (
+        !origin ||
+        allowedOrigins.includes(origin) ||
+        /^http:\/\/localhost:\d+$/.test(origin)
+      ) {
+        return callback(null, true);
+      }
+
+      return callback(new Error("Not allowed by CORS"));
+    },
+    credentials: true,
+  }),
+);
+
+// Helmet configuration
+// Allow images and other static resources to load cross-origin.
+app.use(
+  helmet({
+    crossOriginResourcePolicy: {
+      policy: "cross-origin",
+    },
+  }),
+);
+
+// Serve resources from the resources folder
 app.use(
   "/resources",
   cors({
@@ -49,6 +84,7 @@ app.use(
       ) {
         return callback(null, true);
       }
+
       return callback(new Error("Not allowed by CORS"));
     },
     credentials: false,
@@ -58,30 +94,6 @@ app.use(
   express.static(path.join(__dirname, "resources")),
 );
 
-const allowedOrigins = [
-  "bato.yourshousing.com",
-  "https://bato.yourshousing.com",
-  "https://bato-foundation.vercel.app",
-  "http://localhost:2004", // frontend URL
-  // frontend URL
-];
-
-app.use(
-  cors({
-    origin: function (origin, callback) {
-      // allow requests with no origin (like mobile apps or curl)
-      if (!origin) return callback(null, true);
-      if (
-        allowedOrigins.includes(origin) ||
-        /^http:\/\/localhost:\d+$/.test(origin)
-      )
-        return callback(null, true);
-      return callback(new Error("Not allowed by CORS"));
-    },
-    credentials: true,
-  }),
-);
-app.use(helmet());
 app.use(
   morgan(morganFormat, {
     stream: {
@@ -92,6 +104,7 @@ app.use(
           status: message.split(" ")[2],
           responseTime: message.split(" ")[3],
         };
+
         logger.info(JSON.stringify(logObject));
       },
     },
@@ -99,28 +112,28 @@ app.use(
 );
 
 app.set("trust proxy", 1);
+
 app.use((req, res, next) => {
-  // Get the relevant headers
   const userAgent = req.headers["user-agent"] || "";
   const acceptLanguage = req.headers["accept-language"] || "";
   const connection = req.headers["connection"] || "";
-  const ip =
+  const ipAddress =
     req.headers["x-forwarded-for"] || req.connection.remoteAddress || "";
 
-  // Generate a fingerprint using SHA-256 (you can use other hash functions)
   const fingerprint = crypto
     .createHash("sha256")
-    .update(userAgent + acceptLanguage + connection + ip)
+    .update(userAgent + acceptLanguage + connection + ipAddress)
     .digest("hex");
 
-  // Attach the fingerprint to the request object
   req.deviceFingerprint = fingerprint;
 
   next();
 });
 
 app.use(device.capture());
+
 app.use(bodyParser.json({ limit: "50mb" }));
+
 app.use(
   bodyParser.urlencoded({
     limit: "50mb",
@@ -131,14 +144,14 @@ app.use(
 // Redis session storage
 app.use(
   session({
-    secret: process.env.SESSION_SECRET || "nirvana", // Use env for security
+    secret: process.env.SESSION_SECRET || "nirvana",
     resave: false,
-    saveUninitialized: false, // Only save authenticated sessions
+    saveUninitialized: false,
     // cookie: {
-    //   maxAge: 1 * 60 * 60 * 1000, // 1 day expiration
-    //   httpOnly: true, // Prevent JS access
-    //   secure: process.env.NODE_ENV === "production", // HTTPS in prod
-    //   sameSite: "lax", // CSRF protection
+    //   maxAge: 1 * 60 * 60 * 1000,
+    //   httpOnly: true,
+    //   secure: process.env.NODE_ENV === "production",
+    //   sameSite: "lax",
     // },
   }),
 );
@@ -146,27 +159,32 @@ app.use(
 app.use(passport.initialize());
 app.use(passport.session());
 
-app.use(baseUrl + "/api/v1", apiRateLimiter, require("./api")); // -------- main api -----------
+// Main API
+app.use(baseUrl + "/api/v1", apiRateLimiter, require("./api"));
 
 app.use("/setup/", setupPath);
 
+// Public static files
 app.use("/public", express.static(path.join(__dirname, "public")));
-app.use(
-  "/resources",
-  // authentication,
-  express.static(path.join(__dirname, "uploads")),
-);
+
+// Serve uploaded files
+app.use("/resources", express.static(path.join(__dirname, "uploads")));
+
 console.log("Static path:", path.join(__dirname, "../admin/web"));
+
+// Admin frontend fallback
 app.use((req, res, next) => {
   if (/(.ico|.js|.css|.jpg|.svg|.png|.map)$/i.test(req.path)) {
-    next();
-  } else {
-    res.header("Cache-Control", "private, no-cache, no-store, must-revalidate");
-    res.header("Expires", "-1");
-    res.header("Pragma", "no-cache");
-    res.sendFile(path.join(__dirname, "../admin/web", "index.html"));
+    return next();
   }
+
+  res.header("Cache-Control", "private, no-cache, no-store, must-revalidate");
+  res.header("Expires", "-1");
+  res.header("Pragma", "no-cache");
+
+  res.sendFile(path.join(__dirname, "../admin/web", "index.html"));
 });
+
 app.use("/", express.static(path.join(__dirname, "../admin/web")));
 
 const MAX_CHUNK_SIZE = 5 * 1024 * 1024; // 5MB cap
@@ -182,9 +200,12 @@ app.get("/video/:filepath", (req, res) => {
   const stat = fs.statSync(videoPath);
   const fileSize = stat.size;
   const range = req.headers.range;
+
   console.log(range);
+
   if (!range) {
     console.warn(`Full file request rejected for ${videoPath}`);
+
     return res.status(416).json({
       error:
         "Range header required for streaming. Full file downloads are not allowed.",
@@ -197,13 +218,19 @@ app.get("/video/:filepath", (req, res) => {
 
   // Cap the chunk size
   const requestedChunkSize = end - start + 1;
+
   if (requestedChunkSize > MAX_CHUNK_SIZE) {
-    end = start + MAX_CHUNK_SIZE - 1; // Limit to 5MB
-    if (end >= fileSize) end = fileSize - 1; // Don’t exceed file size
+    end = start + MAX_CHUNK_SIZE - 1;
+
+    if (end >= fileSize) {
+      end = fileSize - 1;
+    }
   }
+
   const chunkSize = end - start + 1;
 
   console.log(chunkSize, start, end);
+
   const file = fs.createReadStream(videoPath, { start, end });
 
   res.writeHead(206, {
@@ -216,13 +243,14 @@ app.get("/video/:filepath", (req, res) => {
   file.pipe(res);
 });
 
+// 404 handler
 app.use((req, res, next) => {
   const err = new Error("Not Found");
   err.status = 404;
   next(err);
 });
 
-//error handler
+// Error handler
 app.use((err, req, res, next) => {
   const { message, title } =
     err instanceof Sequelize.ValidationError
@@ -234,6 +262,7 @@ app.use((err, req, res, next) => {
           message: err.message || "An unknown error occurred.",
           title: err.title || messageConstants.EN.INTERNAL_SERVER_ERROR,
         };
+
   logger.error(message);
 
   res.status(err.status || 500).json({

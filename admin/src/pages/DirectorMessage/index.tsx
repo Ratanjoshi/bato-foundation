@@ -21,17 +21,27 @@ interface FormValues {
   message: { text: string }[];
 }
 
+interface DirectorMessageResponse {
+  id: number;
+  name: string;
+  role: string;
+  org: string;
+  photo: string | null;
+  message: string[];
+  isActive: boolean;
+}
+
 const DirectorMessageAdmin = () => {
   const navigate = useNavigate();
   const hasInitialized = useRef(false);
 
   const [response, setResponse] = useState<any>(null);
+  const [recordId, setRecordId] = useState<number | null>(null);
   const [isLoadingDetail, setIsLoadingDetail] = useState(true);
   const [isError, setIsError] = useState(false);
   const [error, setError] = useState<any>(null);
   const [isUpdating, setIsUpdating] = useState(false);
 
-  // Remove trailing slashes from API base URL
   const API_URL = BACKEND_BASE_URL.replace(/\/+$/, "");
 
   const {
@@ -68,6 +78,10 @@ const DirectorMessageAdmin = () => {
     try {
       const token = getToken("token");
 
+      if (!token) {
+        throw new Error("Authentication token not found. Please log in again.");
+      }
+
       const res = await fetch(`${API_URL}/directormessage/active`, {
         headers: {
           authorization: `Admin ${token}`,
@@ -76,16 +90,23 @@ const DirectorMessageAdmin = () => {
 
       const json = await res.json();
 
-      if (!res.ok) {
-        throw new Error(json.message || `HTTP Error: ${res.status}`);
+      if (!res.ok || !json.success || !json.data) {
+        throw new Error(
+          json.message || `Failed to fetch Director Message (${res.status})`,
+        );
       }
 
-      if (!json.success) {
-        throw new Error(json.message || "Failed to fetch Director Message");
+      const data: DirectorMessageResponse = json.data;
+
+      if (!data.id) {
+        throw new Error("Director Message ID is missing from API response.");
       }
 
+      setRecordId(data.id);
       setResponse(json);
     } catch (err) {
+      setRecordId(null);
+      setResponse(null);
       setIsError(true);
       setError(err);
     } finally {
@@ -104,13 +125,11 @@ const DirectorMessageAdmin = () => {
 
       const d = response.data;
 
-      let messageArray = [{ text: "" }];
-
-      if (Array.isArray(d.message)) {
-        messageArray = d.message.map((msg: string) => ({
-          text: msg || "",
-        }));
-      }
+      const messageArray = Array.isArray(d.message)
+        ? d.message.map((msg: string) => ({
+            text: msg || "",
+          }))
+        : [{ text: "" }];
 
       reset({
         name: d.name ?? "",
@@ -122,22 +141,37 @@ const DirectorMessageAdmin = () => {
     }
   }, [response, reset]);
 
-  // Update Director Message
+  // Update Director Message using actual record ID
   const onSubmit = async (values: FormValues) => {
+    if (!recordId) {
+      handleError({
+        error: new Error(
+          "Director Message ID not found. Please reload the data.",
+        ),
+      });
+      return;
+    }
+
     setIsUpdating(true);
 
     try {
       const token = getToken("token");
+
+      if (!token) {
+        throw new Error("Authentication token not found. Please log in again.");
+      }
 
       const payload = {
         name: values.name,
         role: values.role,
         org: values.org,
         photo: values.photo,
-        message: values.message.map((m) => m.text),
+        message: values.message
+          .map((m) => m.text)
+          .filter((text) => text.trim() !== ""),
       };
 
-      const res = await fetch(`${API_URL}/directormessage/1`, {
+      const res = await fetch(`${API_URL}/directormessage/${recordId}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -148,7 +182,7 @@ const DirectorMessageAdmin = () => {
 
       const json = await res.json();
 
-      if (!res.ok) {
+      if (!res.ok || !json.success) {
         throw new Error(json.message || "Failed to update Director Message");
       }
 
@@ -179,6 +213,7 @@ const DirectorMessageAdmin = () => {
         </pre>
 
         <button
+          type="button"
           onClick={fetchData}
           className="mt-4 px-4 py-2 bg-red-500 text-white rounded text-sm hover:bg-red-600"
         >
