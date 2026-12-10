@@ -10,11 +10,13 @@ import Input from "@/components/Input";
 import MediaComponent from "@/components/MediaComponent";
 import { ICON_OPTIONS } from "@/constants";
 import { useSingleImageHandler } from "@/hooks/useImageHandler";
+
 import {
   useCreateWhatWeDoMutation,
   useGetWhatWeDoByIdQuery,
   useUpdateWhatWeDoMutation,
 } from "@/redux/services/whatWeDo";
+
 import { handleError, handleResponse } from "@/utils/responseHandler";
 import type { WhatWeDoFormValues } from "./types";
 
@@ -31,13 +33,24 @@ const defaultValues: WhatWeDoFormValues = {
 export default function WhatWeDoForm() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+
   const isEdit = Boolean(id);
-  const { data: detail, isLoading } = useGetWhatWeDoByIdQuery(id!, {
+
+  // Fetch existing data when editing
+  const {
+    data: detail,
+    isLoading,
+    isError,
+  } = useGetWhatWeDoByIdQuery(id!, {
     skip: !id,
   });
+
   const [createItem, { isLoading: isCreating }] = useCreateWhatWeDoMutation();
+
   const [updateItem, { isLoading: isUpdating }] = useUpdateWhatWeDoMutation();
+
   const saving = isCreating || isUpdating;
+
   const [points, setPoints] = useState<string[]>([]);
 
   const {
@@ -48,7 +61,11 @@ export default function WhatWeDoForm() {
     setValue,
     reset,
     formState: { errors },
-  } = useForm<WhatWeDoFormValues>({ defaultValues });
+  } = useForm<WhatWeDoFormValues>({
+    defaultValues,
+  });
+
+  // Image handler
   const {
     imageUrl,
     handleConfirmImage,
@@ -56,45 +73,85 @@ export default function WhatWeDoForm() {
     setIsImageModelOpen,
   } = useSingleImageHandler<WhatWeDoFormValues>(setValue, getValues, "image");
 
+  // Populate form when existing record is fetched
   useEffect(() => {
     if (detail?.data) {
-      reset({ ...defaultValues, ...detail.data });
-      setPoints(detail.data.points ?? []);
+      const item = detail.data;
+
+      reset({
+        title: item.title ?? "",
+        desc: item.desc ?? "",
+        icon: item.icon ?? "GraduationCap",
+        points: item.points ?? [],
+        image: item.image ?? "",
+        order: item.order ?? 0,
+        isActive: item.isActive ?? true,
+      });
+
+      setPoints(item.points ?? []);
     }
   }, [detail, reset]);
 
+  // Add or update What We Do
   const onSubmit = async (values: WhatWeDoFormValues) => {
     const body = {
-      ...values,
       title: values.title.trim(),
       desc: values.desc.trim(),
+      icon: values.icon,
       points: points.map((point) => point.trim()).filter(Boolean),
+      image: values.image,
+      order: Number(values.order),
+      isActive: values.isActive,
     };
 
     try {
-      const res = id
-        ? await updateItem({ id, body }).unwrap()
-        : await createItem(body).unwrap();
+      let res;
+
+      if (id) {
+        res = await updateItem({
+          id,
+          body,
+        }).unwrap();
+      } else {
+        res = await createItem(body).unwrap();
+      }
+
       handleResponse({
         res,
-        onSuccess: () => navigate("/admin/what-we-do/list"),
+        onSuccess: () => {
+          navigate("/admin/what-we-do/list");
+        },
       });
     } catch (error) {
+      console.error("What We Do save error:", error);
       handleError({ error });
     }
   };
 
-  if (isEdit && isLoading) return <div className="p-6">Loading...</div>;
+  // Loading state
+  if (isEdit && isLoading) {
+    return <div className="p-6">Loading...</div>;
+  }
+
+  if (isEdit && isError) {
+    return (
+      <div className="p-6 text-red-500">Failed to load What We Do details.</div>
+    );
+  }
 
   return (
     <div className="w-full">
+      {/* Back button */}
       <button
         type="button"
         onClick={() => navigate("/admin/what-we-do/list")}
         className="mb-4 flex items-center gap-2 text-primaryColor"
       >
-        <MdArrowBackIos size={16} /> Back to list
+        <MdArrowBackIos size={16} />
+        Back to list
       </button>
+
+      {/* Page title */}
       <h1 className="mb-4 text-xl font-semibold">
         {isEdit ? "Edit What We Do" : "Add What We Do"}
       </h1>
@@ -103,6 +160,7 @@ export default function WhatWeDoForm() {
         onSubmit={handleSubmit(onSubmit)}
         className="space-y-6 rounded bg-white p-6 shadow"
       >
+        {/* Title and Icon */}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Input
             label="Title"
@@ -110,12 +168,17 @@ export default function WhatWeDoForm() {
             placeholder="e.g. STEM Education"
             {...register("title", {
               required: "Title is required",
-              minLength: { value: 2, message: "At least 2 characters" },
+              minLength: {
+                value: 2,
+                message: "At least 2 characters",
+              },
             })}
             error={errors.title}
           />
+
           <label className="input-container">
             <span className="input-label">Icon</span>
+
             <select
               className="w-full rounded border bg-white px-3 py-2"
               {...register("icon")}
@@ -129,26 +192,34 @@ export default function WhatWeDoForm() {
           </label>
         </div>
 
+        {/* Description */}
         <label className="block">
           <span className="input-label">
             Description <span className="text-red-500">*</span>
           </span>
+
           <textarea
             rows={4}
             className="input w-full"
             placeholder="Short description..."
             {...register("desc", {
               required: "Description is required",
-              minLength: { value: 5, message: "At least 5 characters" },
+              minLength: {
+                value: 5,
+                message: "At least 5 characters",
+              },
             })}
           />
+
           {errors.desc && (
             <span className="input-error">{errors.desc.message}</span>
           )}
         </label>
 
+        {/* Bullet Points */}
         <div>
           <p className="input-label">Bullet Points</p>
+
           <div className="space-y-2">
             {points.map((point, index) => (
               <div key={index} className="flex items-center gap-2">
@@ -157,14 +228,17 @@ export default function WhatWeDoForm() {
                   placeholder={`Point ${index + 1}`}
                   maxLength={120}
                   value={point}
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    const value = event.target.value;
+
                     setPoints((current) =>
-                      current.map((value, pointIndex) =>
-                        pointIndex === index ? event.target.value : value,
+                      current.map((item, pointIndex) =>
+                        pointIndex === index ? value : item,
                       ),
-                    )
-                  }
+                    );
+                  }}
                 />
+
                 <button
                   type="button"
                   onClick={() =>
@@ -179,21 +253,26 @@ export default function WhatWeDoForm() {
                 </button>
               </div>
             ))}
+
             {points.length < 10 && (
               <button
                 type="button"
                 onClick={() => setPoints((current) => [...current, ""])}
                 className="mt-1 flex items-center gap-2 text-primaryColor"
               >
-                <FaPlus size={14} /> Add point
+                <FaPlus size={14} />
+                Add point
               </button>
             )}
           </div>
         </div>
 
+        {/* Image */}
         <div>
           <p className="input-label">Image</p>
+
           <input type="hidden" {...register("image")} />
+
           <MediaComponent
             title={
               <ImageInputUIComponent
@@ -209,6 +288,7 @@ export default function WhatWeDoForm() {
           />
         </div>
 
+        {/* Active Status */}
         <Controller
           control={control}
           name="isActive"
@@ -219,17 +299,27 @@ export default function WhatWeDoForm() {
                 checked={field.value}
                 onChange={field.onChange}
               />
+
               <span>Active (visible on public site)</span>
             </label>
           )}
         />
+
+        {/* Display Order */}
         <Input
           label="Display order"
           type="number"
-          {...register("order", { valueAsNumber: true, min: 0 })}
+          {...register("order", {
+            valueAsNumber: true,
+            min: {
+              value: 0,
+              message: "Order cannot be negative",
+            },
+          })}
           error={errors.order}
         />
 
+        {/* Buttons */}
         <div className="flex gap-3 pt-2">
           <Button
             type="submit"
@@ -239,6 +329,7 @@ export default function WhatWeDoForm() {
           >
             {isEdit ? "Update" : "Create"}
           </Button>
+
           <Button
             type="button"
             className="rounded border px-6 py-2"
